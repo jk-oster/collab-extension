@@ -198,6 +198,159 @@
     }
   }
 
+  &-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75em;
+    margin-bottom: 0.9em;
+  }
+
+  &-title {
+    font-size: 1.125em;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  &-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin: 0.15em 0 0;
+    color: var(--col-ex-muted);
+    font-size: 0.75em;
+
+    &::before {
+      width: 0.55em;
+      height: 0.55em;
+      border-radius: 50%;
+      background-color: var(--col-ex-muted);
+      content: "";
+    }
+
+    &.is-online::before {
+      background-color: var(--col-ex-success);
+    }
+  }
+
+  &-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2.25em;
+    height: 2.25em;
+    padding: 0;
+    border: 1px solid var(--col-ex-border);
+    border-radius: var(--col-ex-radius-sm);
+    background-color: var(--col-ex-surface);
+    color: var(--col-ex-text);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--col-ex-surface-muted);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--col-ex-primary);
+      box-shadow: var(--col-ex-focus);
+    }
+  }
+
+  &-card {
+    margin-bottom: 0.75em;
+    padding: 0.75em;
+    border: 1px solid var(--col-ex-border);
+    border-radius: var(--col-ex-radius-sm);
+    background-color: var(--col-ex-surface-muted);
+  }
+
+  &-session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    margin-bottom: 0.6em;
+  }
+
+  &-session-id {
+    overflow: hidden;
+    min-width: 0;
+    color: var(--col-ex-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+
+    > .col-ex-btn {
+      flex: 1 1 auto;
+    }
+  }
+
+  &-empty {
+    margin: 0 0 0.75em;
+    color: var(--col-ex-muted);
+    font-size: 0.875em;
+  }
+
+  &-debug {
+    margin-top: 1em;
+    padding-top: 0.75em;
+    border-top: 1px solid var(--col-ex-border);
+    color: var(--col-ex-muted);
+    font-size: 0.75em;
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+
+      &:focus-visible {
+        outline: 2px solid var(--col-ex-primary);
+        outline-offset: 2px;
+      }
+    }
+
+    dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.25em 0.75em;
+      margin: 0.6em 0;
+    }
+
+    dt {
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    ul {
+      margin: 0.5em 0 0;
+      padding-left: 1.1em;
+    }
+
+    a {
+      display: block;
+      overflow: hidden;
+      color: var(--col-ex-primary);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
   &-dropdown {
     position: relative;
     display: inline-block;

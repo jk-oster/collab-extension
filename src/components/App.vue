@@ -1,74 +1,97 @@
 <template>
-    <draggable position-type="fixed" additional-class="col-ex-drag-menu">
-        <button class="col-ex-btn" @click="toggleOffCanvas">
-            <icon name="eye"></icon>
-            Toggle Sidebar
+    <draggable v-if="!store.showOffCanvas" position-type="fixed" additional-class="col-ex-drag-menu">
+        <button class="col-ex-btn col-ex-btn-primary" @click="toggleOffCanvas">
+            <icon name="users"></icon>
+            Open Collab
         </button>
     </draggable>
 
-    <div :class="['col-ex-sidebar', store.showOffCanvas ? 'col-ex-translate-x-0' : 'col-ex-translate-x-full']">
-        <details>
-            <summary class="col-ex-summary">
-                <h3>COLLAB EXT</h3>
-                <button class="col-ex-btn" @click="toggleOffCanvas">
-                    <icon name="eye"></icon>
-                    Hide Sidebar
-                </button>
-            </summary>
+    <aside
+        :class="['col-ex-sidebar', store.showOffCanvas ? 'col-ex-translate-x-0' : 'col-ex-translate-x-full']"
+        aria-label="Collaborative browsing sidebar"
+    >
+        <header class="col-ex-header">
             <div>
-                <div>
+                <h1 class="col-ex-title">Collab</h1>
+                <p
+                    class="col-ex-status"
+                    :class="{ 'is-online': !!store.sessionId }"
+                    role="status"
+                    aria-live="polite"
+                >
+                    {{ statusText }}
+                </p>
+            </div>
+            <button class="col-ex-icon-btn" aria-label="Close sidebar" @click="toggleOffCanvas">
+                <icon name="eye"></icon>
+            </button>
+        </header>
+
+        <template v-if="store.sessionId">
+            <section class="col-ex-card">
+                <div class="col-ex-session-row">
+                    <code class="col-ex-session-id" :title="store.sessionId">{{ store.sessionId }}</code>
                     <button class="col-ex-btn" @click="copySessionId()">
                         <icon name="paste"></icon>
-                        Copy Session ID
+                        Copy
                     </button>
+                </div>
+                <div class="col-ex-row">
                     <button class="col-ex-btn" @click="setName()">
                         <icon name="pencil"></icon>
                         Set name
                     </button>
-                    <button class="col-ex-btn" @click="deleteCurrentSession()">
+                    <button class="col-ex-btn col-ex-btn-danger" @click="deleteCurrentSession()">
                         <icon name="bin"></icon>
-                        Leave Session
+                        Leave session
                     </button>
                 </div>
-                <div>Session ID: "{{ store.sessionId }}"</div>
-                <div>User ID: "{{ store.userId }}"</div>
-                <div>Name: "{{ store.name }}"</div>
-                <div>Update Interval: "{{ store.updateInterval }}ms"</div>
-                <div>Sync On: "{{ store.syncOn }}"</div>
-                <div>Show Self: "{{ store.showSelf }}"</div>
-                <div>Cursor Size: "{{ store.cursorSize }}px"</div>
-                <div>{{ store.positionType }}X: "{{ (store.mouseX * viewportWidth()).toFixed(0) }}"</div>
-                <div>{{ store.positionType }}Y: "{{ (store.mouseY * documentHeight()).toFixed(0) }}"</div>
-                <div>
-                    <span>Users:</span>
-                    <ul>
-                        <li v-for="user of store.users" :key="user.id">
-                            {{ user.id }}: <span>{{ user.name.slice(0, 10) }}</span> - <a
-                                :href="user.url">{{ user.url.slice(0, 25) }}</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </details>
+            </section>
 
-        <template v-if="store.sessionId">
             <user-scroll-follow :show-btn-text="true" :users="usersToDisplay"></user-scroll-follow>
-            <hr>
-            <shapes v-if="store.sessionId && store.name"></shapes>
-            <hr>
-            <messages v-if="store.sessionId && store.name"></messages>
+            <shapes v-if="store.name"></shapes>
+            <messages v-if="store.name"></messages>
         </template>
+
         <template v-else>
-            <button class="col-ex-btn" @click="createSession()">
-                <icon name="users"></icon>
-                Create session
-            </button>
-            <button class="col-ex-btn" @click="joinSession()">
-                <icon name="user-plus"></icon>
-                Join session
-            </button>
+            <p class="col-ex-empty">
+                Start a shared browsing session, or join one with a session ID.
+            </p>
+            <div class="col-ex-row">
+                <button class="col-ex-btn col-ex-btn-primary" @click="createSession()">
+                    <icon name="users"></icon>
+                    Create session
+                </button>
+                <button class="col-ex-btn" @click="joinSession()">
+                    <icon name="user-plus"></icon>
+                    Join session
+                </button>
+            </div>
         </template>
-    </div>
+
+        <details class="col-ex-debug">
+            <summary>Details</summary>
+            <dl>
+                <dt>User</dt>
+                <dd>{{ store.name || "Anonymous" }} · <code>{{ store.userId }}</code></dd>
+                <dt>Sync</dt>
+                <dd>{{ store.syncOn ? "on" : "off" }} · every {{ store.updateInterval }} ms</dd>
+                <dt>Cursor</dt>
+                <dd>{{ store.positionType }} · {{ store.cursorSize }}px</dd>
+                <dt>Position</dt>
+                <dd>
+                    {{ (store.mouseX * viewportWidth()).toFixed(0) }},
+                    {{ (store.mouseY * documentHeight()).toFixed(0) }}
+                </dd>
+            </dl>
+            <ul v-if="store.users.length">
+                <li v-for="user of store.users" :key="user.id">
+                    {{ user.name || "Anonymous" }}
+                    <a :href="user.url" target="_blank" rel="noopener noreferrer">{{ user.url }}</a>
+                </li>
+            </ul>
+        </details>
+    </aside>
 
     <user-cursor :users="usersToDisplay"></user-cursor>
 </template>
@@ -99,6 +122,12 @@ import { store } from "@/store";
 const usersToDisplay = computed(() =>
     filterUsersForDisplay(store.users, store.userId, store.showSelf),
 );
+
+const statusText = computed(() => {
+    if (!store.sessionId) return "Not in a session";
+    const count = store.users.length;
+    return count > 1 ? `In session · ${count} users` : "In session";
+});
 
 const session = useSession();
 const selectionSync = useSelectionSync();
