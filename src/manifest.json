@@ -1,7 +1,7 @@
 {
   "name": "Collaborative Browser Extension",
-  "version": "0.1.8",
-  "manifest_version": 3,
+  "{{chrome}}.manifest_version": 3,
+  "{{firefox}}.manifest_version": 2,
   "content_scripts": [
     {
       "matches": [
@@ -9,12 +9,15 @@
         "http://*/*"
       ],
       "js": [
-        "content-scripts/main.js"
+        "src/content-scripts/main.js"
       ]
     }
   ],
   "background": {
-    "service_worker": "background.js"
+    "{{chrome}}.service_worker": "src/background.js",
+    "{{firefox}}.scripts": [
+      "src/background.js"
+    ]
   },
   "icons": {
     "16": "assets/16x16.png",
@@ -22,7 +25,7 @@
     "128": "assets/128x128.png",
     "512": "assets/512x512.png"
   },
-  "action": {
+  "{{chrome}}.action": {
     "default_icon": {
       "16": "assets/16x16.png",
       "32": "assets/32x32.png",
@@ -31,11 +34,24 @@
       "512": "assets/512x512.png"
     },
     "default_title": "Open Collab Extension",
-    "default_popup": "popup/popup.html",
-    "default_width": 800,
-    "default_height": 300,
-    "default_top": 100,
-    "default_left": 100
+    "default_popup": "src/popup/popup.html"
+  },
+  "{{firefox}}.browser_action": {
+    "default_icon": {
+      "16": "assets/16x16.png",
+      "32": "assets/32x32.png",
+      "48": "assets/48x48.png",
+      "128": "assets/128x128.png",
+      "512": "assets/512x512.png"
+    },
+    "default_title": "Open Collab Extension",
+    "default_popup": "src/popup/popup.html"
+  },
+  "{{firefox}}.browser_specific_settings": {
+    "gecko": {
+      "id": "collab-extension@jk-oster.dev",
+      "strict_min_version": "109.0"
+    }
   },
   "permissions": [
     "tabs",
@@ -44,9 +60,5 @@
   "optional_permissions": [
     "clipboardWrite",
     "notifications"
-  ],
-  "options_ui": {
-    "page": "options/options.html",
-    "open_in_tab": true
-  }
+  ]
 }

@@ -52,10 +52,11 @@ import {saveToExtStorageAnd, store} from "@/store";
 import {getRandId} from "@/firebase";
 import {getWindowTotalHeight, sendToRuntime} from "@/service";
 import Editor from "@/components/Editor.vue";
+import Icon from "@/components/Icon.vue";
 
 export default {
     name: "Shapes",
-    components: {Editor},
+    components: {Editor, Icon},
 
     data() {
         return {
@@ -266,10 +267,6 @@ export default {
         saveShapeText(shapeId) {
             const currentShape = store.shapes.find(shape => shape.id === shapeId);
             if (!currentShape) return;
-
-            console.log('save shape text', currentShape.text);
-            console.log('save shape text', currentShape);
-            console.log('save shape text', store.shapes);
 
             sendToRuntime({
                 action: 'add-shape',

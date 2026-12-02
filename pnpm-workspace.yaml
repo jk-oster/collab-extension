@@ -1,0 +1,5 @@
+onlyBuiltDependencies:
+  - '@firebase/util'
+  - '@parcel/watcher'
+  - protobufjs
+  - spawn-sync
