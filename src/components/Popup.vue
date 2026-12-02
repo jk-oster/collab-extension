@@ -31,7 +31,7 @@
             <div>
                 <button class="col-ex-btn" @click="deleteCurrentSession()">
                     <icon name="bin"></icon>
-                    Delete Session
+                    Leave Session
                 </button>
             </div>
             <div>
@@ -83,9 +83,7 @@
                     <select id="positionType" name="positionType" v-model="store.positionType">
                         <option value="client">client</option>
                         <option value="screen">screen</option>
-                        <option value="layer">layer</option>
                         <option value="page">page</option>
-                        <option value="offset">offset</option>
                     </select>
                 </label>
             </div>

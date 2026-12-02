@@ -19,10 +19,10 @@ phases:
     touches: [src/backends/, src/background-services/, src/messaging.ts]
   - id: 5
     depends_on: [2, 4]
-    touches: [src/backends/, src/background.ts, src/content-scripts/main.js]
+    touches: [src/backends/, src/background.ts, src/content-scripts/main.ts]
   - id: 6
     depends_on: [1, 3, 4]
-    touches: [test/, package.json, tsconfig.json]
+    touches: [tests/contract/, package.json, tsconfig.json]
   - id: 7
     depends_on: [1, 2, 3, 4, 5, 6]
     touches: [docs/, Readme.md]
@@ -36,14 +36,21 @@ Self-hosting is the point of the request: a PocketBase instance the author (or a
 
 Today that seam does not exist: one `src/firebase.js` hard-codes a Firebase config at import time and mixes SDK setup, generic Firestore helpers, session-domain operations and snapshot bookkeeping. Every context initializes its own app.
 
-**Blocking prerequisite:** [Extension modernization](/plans/01-extension-modernization/overview.md) runs first and finishes completely. It already does the expensive part of this plan's groundwork, and this plan is written against its output, not against today's tree:
+**Prerequisite:** [Extension modernization](/plans/01-extension-modernization/overview.md) runs first. It already does the expensive part of this plan's groundwork, and this plan is written against its output, not against today's tree. It is **not** all-or-nothing — the requirement is per phase:
 
-| Modernization phase | What this plan relies on |
-|---|---|
-| 1 — toolchain | Vite 8 + `vite-plugin-web-extension`, `dist/chrome` (MV3) and `dist/firefox` (MV2), `package.json` with `"type": "module"`, `pnpm check-types` |
-| 2 — foundation | `src/types.ts` (`RemoteUser`, `Shape`, `Message`, `SessionId`), `src/config.ts`, `src/storage.ts`, `src/store.ts`, `src/lib/id.ts` (`getRandId` already extracted), strict TS |
-| 3 — background service | `src/background-services/session-service.ts` owns every Firestore call, `src/messaging.ts` carries typed push events, `src/background.ts` is the entry, snapshots already inject `id`, `src/firebase.js` deleted |
-| 9–10 — tests | the Playwright smoke suite, which must stay green |
+| This plan's phase | Needs from modernization | Why |
+|---|---|---|
+| 1 | phases 1–3 (done) | the seam is extracted from `SessionService`, which only exists from phase 3 |
+| 2 | 8 | phase 8 rewrites `background.ts` and `session-service.ts` and deletes `src/service.js` — the same files |
+| 3 | 8 (through phase 2) | builds on the same service wiring |
+| 4 | 8 + 9 | phase 8 finishes the position loop (`updateInterval` clamp); phase 9 is the Firestore regression net you want before touching realtime |
+| 5 | 8 | `background.ts` is rewritten there |
+| 6 | 9 and 11 | phase 9 creates `tests/` and the test scripts, phase 11 owns the final `package.json` script set |
+| 7 | 11 | phase 11 rewrites `docs/`, `Readme.md`, `AGENTS.md` and deletes this plan's link target (plan 01) |
+
+The real gate is **phase 8**, not the whole plan. Phase 1 is unblocked as soon as modernization phase 3 is in the tree.
+
+From that plan this one uses the typed entities in `src/types.ts`, the `config`/`storage`/`store` triple, `src/lib/id.ts`, and above all `SessionService` in `src/background-services/`, which already owns every Firestore call, the tab subscription set, the `storage.local` rehydration and the push events — with Firestore itself already isolated in `src/background-services/firebase.ts` behind `setDocument`/`deleteDocument`/`watchCollection`.
 
 So the layering after modernization is
 
@@ -143,10 +150,10 @@ Max parallel width: 2
 | 2 | 2 | src/backends/, src/background.ts, src/background-services/, src/config.ts, src/storage.ts, src/messaging.ts, src/components/Popup.vue, src/manifest.json |
 | 3 | 3 | src/backends/, pocketbase/pb_migrations/ |
 | 4 | 4 | src/backends/, src/background-services/, src/messaging.ts |
-| 5 | 5, 6 | src/backends/, src/background.ts, src/content-scripts/main.js, test/, package.json, tsconfig.json |
+| 5 | 5, 6 | src/backends/, src/background.ts, src/content-scripts/main.ts, tests/contract/, package.json, tsconfig.json |
 | 6 | 7 | docs/, Readme.md |
 
-The graph is nearly linear because `src/backends/` is the one hotspot: every phase adds to it, so an earlier split ("prefactoring") would buy little — the contract itself has to exist before either adapter does. The single parallel opportunity is wave 5: the contract test suite (phase 6) is independent of the Chrome keepalive (phase 5) and touches only `test/`, `package.json` and `tsconfig.json`.
+The graph is nearly linear because `src/backends/` is the one hotspot: every phase adds to it, so an earlier split ("prefactoring") would buy little — the contract itself has to exist before either adapter does. The single parallel opportunity is wave 5: the contract test suite (phase 6) is independent of the Chrome keepalive (phase 5) and touches only `tests/contract/`, `package.json` and `tsconfig.json`.
 
 # Code size baseline
 
@@ -164,7 +171,7 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 
 **Project gates after every phase:** `pnpm check-types` (vue-tsc, strict) and `pnpm build` (Chrome + Firefox). The modernization Playwright smoke suite must stay green — it is the end-to-end seam and proves the Firestore path did not regress.
 
-**Test seam (confirmed):** the adapter contract. Both adapters are factories that accept their dependencies (`fetch` + `baseUrl`, or the Firestore SDK module), so tests instantiate them with fakes and assert the same documented behaviour: id mapping, create/upsert idempotency, full-array watchers that emit on connect, session filtering, unsubscribe, and status transitions. Run with `node --test test/` — no dependency, no browser, no network. Node's type stripping reads the `.ts` sources directly (Node ≥ 22.12 per the modernized `engines`, verified on 26). This is a second seam next to Playwright on purpose: the E2E suite cannot prove that two backends behave identically across the id/delete/reconnect matrix.
+**Test seam (confirmed):** the adapter contract. Both adapters are factories that accept their dependencies (`fetch` + `baseUrl`, or the Firestore SDK module), so tests instantiate them with fakes and assert the same documented behaviour: id mapping, create/upsert idempotency, full-array watchers that emit on connect, session filtering, unsubscribe, and status transitions. Run with `node --test tests/contract/` — no dependency, no browser, no network. Node's type stripping reads the `.ts` sources directly (Node ≥ 22.12 per the modernized `engines`, verified on 26). This is a second seam next to Playwright on purpose: the E2E suite cannot prove that two backends behave identically across the id/delete/reconnect matrix.
 
 **Manual gate per phase:** two browser profiles (Chromium + Firefox), one session, observe cursor, message, shape, selection and page-jump. `chrome-devtools-cli` attaches to the service worker for the SSE and lifetime checks. Each phase states the observation that would show its claim false; "it compiles" is not verification.
 
@@ -173,6 +180,8 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 ## Phase 1 — Extract the sync seam
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
+
+**Prerequisite:** none — modernization phases 1–3 are in the tree. Running it before modernization phase 8 is possible, but phase 8 then lands on top of the adapter and has to be re-read against it; the cheaper order is 8 first.
 
 **Goal:** put a typed contract where `SessionService`'s remote I/O is, with exactly one real adapter behind it. No user-visible change.
 
@@ -200,9 +209,9 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
   ```
 
   Interface rules, stated once here rather than in each adapter: reuse `RemoteUser`, `Shape`, `Message`, `SessionId` from `src/types.ts` (do not redeclare them); ids come from the entity; every watcher emits the full current array once on subscribe; `onChange` receives records whose `id` is the record id; `disconnect()` cancels all watchers and streams; `BackendStatus` is `'connecting' | 'online' | 'offline' | 'error'` plus an optional message.
-- `src/backends/firebase.ts` — the Firestore code moved out of `session-service.ts` behind `createFirebaseBackend({ sdk })`, with the SDK injected (tests pass a fake). One unsubscribe set per adapter instance instead of fields on the service.
+- `src/backends/firebase.ts` — the adapter, built on the already-isolated `src/background-services/firebase.ts` (`setDocument`, `deleteDocument`, `watchCollection`): move that module under `src/backends/` and implement the contract above on top of it, with its helpers injected (`createFirebaseBackend({ store })`) so tests can pass a fake. One unsubscribe set per adapter instance instead of fields on the service.
 - `src/backends/index.ts` — selector: builds the configured adapter, re-exports the contract.
-- `src/background-services/session-service.ts` — keeps commands, the active session id, the `Set<number>` of subscribed tabs, `tabs.onRemoved` cleanup and the three broadcasts; its bodies now call the adapter. This is a move, not a redesign.
+- `src/background-services/session-service.ts` — keeps commands, the active session id, the `Set<number>` of subscribed tabs, `tabs.onRemoved` cleanup and the three broadcasts; its bodies now call the adapter. This is a move, not a redesign. The service keeps generating session ids with `getRandId()` and passes them in — the adapter never invents ids, because PocketBase only accepts client ids of exactly that shape.
 - Subtract what is left over: no backend import in a component or the content script, no unused helper, no `getSession`-style dead path. Assert `getRandId()` still yields 15 base36 characters (the PocketBase id constraint above) instead of re-moving it — modernization phase 2 already did that.
 
 **Data structures:** `SyncBackend`, `BackendStatus`, `BackendConfig`; entity types stay in `src/types.ts`.
@@ -222,11 +231,13 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
 
+**Prerequisite:** modernization phase 8 is done — it rewrites `src/background.ts` and `session-service.ts` and deletes `src/service.js`, the same files this phase edits.
+
 **Goal:** make the backend a setting and make a broken connection visible instead of silent.
 
 **Changes**
 
-- `src/config.ts` — `backend: 'firebase'` default; `pocketbaseUrl: ''` default. `src/storage.ts` — `backend` in the existing sync storage, `pocketbaseUrl` in a **local** area (`defineExtensionStorage<DeviceConfig>(browser.storage.local)`), both watched. Both keys are new, so they need defaults, not a migration step.
+- `src/config.ts` — `backend: 'firebase'` and `pocketbaseUrl: ''` defaults; `src/storage.ts` — `backend` in the existing sync storage, `pocketbaseUrl` in a **local** area (`defineExtensionStorage<DeviceConfig>(browser.storage.local)`), both watched. Both keys are new, so they need defaults, not a migration step.
 - `src/components/Popup.vue` — backend select, PocketBase URL field, "Check connection" button (`GET /api/health`), and a status line fed by the service. Saving a PocketBase URL requests the host permission from that click (`browser.permissions.request({ origins: [new URL(url).origin + '/*'] })`) — a user gesture is required, and the popup is where the gesture exists.
 - `src/manifest.json` — templated optional host permissions for both targets: `{{chrome}}.optional_host_permissions` (MV3) and `{{firefox}}.optional_permissions` origins (MV2). No new required permissions; Firefox also requires the runtime grant before a background fetch is allowed.
 - `src/backends/index.ts`, `src/background-services/session-service.ts`, `src/background.ts` — on startup and on change of `backend`/`pocketbaseUrl`: `disconnect()` the old adapter, build the new one, re-connect, re-arm the watchers for the active session. The status transition is a new typed event in `src/messaging.ts` (`'backend:status'`) so the popup and the content scripts reuse the existing push mechanism instead of a second channel.
@@ -249,6 +260,8 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
 
+**Prerequisite:** phase 2 of this plan. No further modernization phase is needed.
+
 **Goal:** read and write the session model against a real PocketBase instance, with no realtime yet.
 
 **Changes**
@@ -266,7 +279,7 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 - `src/backends/pocketbase.ts` — `createPocketBaseBackend({ fetch, baseUrl })`, no other imports:
   - paths `/api/collections/{name}/records[...]`, filter `session = "<id>"` with escaped quotes, `perPage=200`, `sort=date` where relevant, `skipTotal=1`;
   - `createSession`: `POST` with `id`; a `400` reporting the id as taken counts as success — Firestore's `set` is idempotent, and joining re-runs on every page load;
-  - `upsert*`: ensure the parent `sessions` record first (relation validation; the permissive `joinSession` cannot be ported as-is), then `PATCH` the record id, on `404` `POST` with the id; do not rely on `PUT .../records` upsert unless the deployed PocketBase version documents it;
+  - `upsert*`: ensure the parent `sessions` record first (relation validation; the permissive `joinSession` cannot be ported as-is), then `PATCH` the record id with the whole object — the same overwrite semantics `setDoc` has, since the service always sends complete entities — and on `404` `POST` with the id; do not rely on `PUT .../records` upsert unless the deployed PocketBase version documents it;
   - `delete*`: `DELETE`; `404` resolves;
   - `connect`: `GET /api/health`, then one full list per collection so watchers can emit a first value.
 - `src/backends/index.ts` — register the second adapter in the selector.
@@ -289,6 +302,8 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 ## Phase 4 — PocketBase realtime over SSE
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
+
+**Prerequisite:** modernization phase 8 (the position loop with the `updateInterval` clamp) and phase 9 (the Playwright Firestore net) — both are what makes regressions in this phase detectable.
 
 **Goal:** push updates instead of waiting for a reload, using the stream the worker can actually hold.
 
@@ -322,11 +337,13 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
 
+**Prerequisite:** modernization phase 8 — it rewrites `src/background.ts`, which this phase extends.
+
 **Goal:** the stream survives the worker's lifetime rules, and nothing silently stops syncing.
 
 **Changes**
 
-- `src/content-scripts/main.js` — open a named port (`browser.runtime.connect({ name: 'collab-keepalive' })`) and post a ping every ~20 s; reconnect when the port disconnects (i.e. the worker was terminated). Use the modernized messaging layer for the ping where it fits rather than inventing a second protocol.
+- `src/content-scripts/main.ts` — open a named port (`browser.runtime.connect({ name: 'collab-keepalive' })`) and post a ping every ~20 s; reconnect when the port disconnects (i.e. the worker was terminated). Use the modernized messaging layer for the ping where it fits rather than inventing a second protocol.
 - `src/background.ts` — track the ports, drop them on disconnect; the ping is the activity that resets the MV3 idle timer. Re-connect the adapter when the first port appears after a worker restart.
 - `src/backends/index.ts` — a single `ensureConnected()` used by status, storage change, port arrival and stream close, so exactly one place owns "the worker may have just woken up".
 - Record which mechanism was actually observed to keep the worker alive in Chrome, and what happens in Firefox (background page, different rules). If the keepalive proves unnecessary in the tested Chrome version, keep the port for wake-up and delete the interval — record the measurement either way.
@@ -347,21 +364,23 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
 
+**Prerequisite:** modernization phase 9, which creates the `tests/` root and the Playwright test script; this phase adds `tests/contract/` beside it.
+
 **Goal:** one suite both adapters must pass, so "PocketBase behaves like Firestore" is a checked claim.
 
 **Changes**
 
-- `test/contract.test.ts` — the shared assertions, run twice (once per adapter): create-twice is idempotent; upsert-twice leaves one record and updates it; `watchUsers` emits the current full array on subscribe and again on change; a record from another session never reaches the callback; unsubscribe stops emissions; `disconnect` cancels every watcher and stream; deleting a missing record resolves; status goes `connecting → online`, and `connecting → error` for an unreachable base URL.
-- `test/pocketbase-fake.ts` — an in-memory PocketBase over a `fetch` stub: records map, `filter` on the `session` field, `PATCH` 404 handling, and an SSE stream fed by the same map, so the realtime path is exercised without a server.
-- `test/firebase-fake.ts` — the minimal Firestore 13 modular surface the adapter injects (`collection`, `doc`, `setDoc`, `updateDoc`, `deleteDoc`, `onSnapshot`, `getDocs`) with the same in-memory semantics.
-- `test/sse.test.ts` — frame parser: split frames, multi-line `data`, `PB_CONNECT` extraction, partial chunks across reads, clean abort.
-- `package.json` — `"test": "node --test test/"`. `tsconfig.json` — include `test/` so `check-types` covers it. No dependency added.
+- `tests/contract/contract.test.ts` — the shared assertions, run twice (once per adapter): create-twice is idempotent; upsert-twice leaves one record and updates it; upsert-twice leaves one record and updates it; `watchUsers` emits the current full array on subscribe and again on change; a record from another session never reaches the callback; unsubscribe stops emissions; `disconnect` cancels every watcher and stream; deleting a missing record resolves; status goes `connecting → online`, and `connecting → error` for an unreachable base URL.
+- `tests/contract/pocketbase-fake.ts` — an in-memory PocketBase over a `fetch` stub: records map, `filter` on the `session` field, `PATCH` 404 handling, and an SSE stream fed by the same map, so the realtime path is exercised without a server.
+- `tests/contract/firebase-fake.ts` — the minimal Firestore 13 modular surface the adapter injects (`collection`, `doc`, `setDoc`, `updateDoc`, `deleteDoc`, `onSnapshot`, `getDocs`) with the same in-memory semantics.
+- `tests/contract/sse.test.ts` — frame parser: split frames, multi-line `data`, `PB_CONNECT` extraction, partial chunks across reads, clean abort.
+- `package.json` — `"test:contract": "node --test tests/contract/"`. Note the name: modernization phase 9 owns `"test"` for Playwright, so this phase must not take it over. `tsconfig.json` — include `tests/contract/` so `check-types` covers it. No dependency added.
 
 **Data structures:** the fakes are `Map<collection, Map<id, record>>`; nothing else.
 
 **Verification**
 
-- `pnpm test` green, and each test fails when its assertion is inverted (plant one failure per fake — e.g. return a record from another session — confirm red, then revert). A suite that cannot fail is not a suite.
+- `pnpm test:contract` green, and each test fails when its assertion is inverted (plant one failure per fake — e.g. return a record from another session — confirm red, then revert). A suite that cannot fail is not a suite.
 - `pnpm check-types` covers the tests; `pnpm build` stays green (tests live outside `src`, so they must not enter a bundle).
 
 **Demo:** backend parity is executable.
@@ -371,6 +390,8 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 ## Phase 7 — Documentation and plan retirement
 
 **Status:** ⬜ open · [overview](02-backend-adapter.md)
+
+**Prerequisite:** modernization phase 11 — it rewrites `docs/`, `Readme.md` and `AGENTS.md`, and deletes plan 01, which this plan links to. Repoint any surviving link to the modernization feature doc.
 
 **Goal:** fold the plan into the docs and delete it.
 
@@ -383,4 +404,4 @@ Reference (pre-modernization, `edb0740`): `src` — 21 files, 3777 lines, 2999 c
 - Delete this plan; keep `loc-baseline.json` next to the feature doc or drop it once the comparison is recorded.
 - `node ~/.agents/skills/write-docs/scripts/okf-links.mjs check` after the deletion.
 
-**Verification:** links check clean; the feature doc alone lets a new developer run both backends; `pnpm test`, `pnpm check-types`, `pnpm build` and the Playwright suite still green.
+**Verification:** links check clean; the feature doc alone lets a new developer run both backends; `pnpm test:contract`, `pnpm check-types`, `pnpm build` and the Playwright suite still green.

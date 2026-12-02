@@ -76,7 +76,7 @@ Risks and mitigations in this plan:
 - [Phase 5: Shell and primitive components](phase-5-components.md) — done
 - [Phase 6: Shapes and Tiptap editor](phase-6-shapes.md) — done
 - [Phase 7: Messages and HTML sanitization](phase-7-messages.md) — done
-- [Phase 8: Session, selection and follow lifecycle](phase-8-lifecycle.md) — open
+- [Phase 8: Session, selection and follow lifecycle](phase-8-lifecycle.md) — done
 - [Phase 9: Playwright smoke suite](phase-9-e2e.md) — open
 - [Phase 10: Testing and verification](phase-10-testing.md) — open
 - [Phase 11: Documentation and plan retirement](phase-11-docs.md) — open

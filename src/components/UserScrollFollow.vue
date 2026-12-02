@@ -14,7 +14,7 @@
                         class="col-ex-avatar"
                         :style="{ backgroundColor: user.color }"
                         :title="getDisplayName(user.name)"
-                        @click="scrollTo(user)"
+                        @click="scrollToUser(user)"
                     >{{ getInitials(user.name) }}</span>
                 </div>
                 <div>
@@ -26,7 +26,7 @@
                             v-if="isUserOnCurrentPage(user)"
                             class="col-ex-btn"
                             :title="'Scroll to ' + getDisplayName(user.name)"
-                            @click="scrollTo(user)"
+                            @click="scrollToUser(user)"
                         >
                             <icon name="location"></icon>
                             <span v-show="showBtnText">
@@ -65,7 +65,8 @@
 
 <script setup lang="ts">
 import Icon from "@/components/Icon.vue";
-import { copySessionId, scrollToUser } from "@/service";
+import { scrollToUser } from "@/lib/scroll";
+import { copySessionId } from "@/lib/session-actions";
 import { store } from "@/store";
 import { getDisplayName, getInitials, isUserOnCurrentPage } from "@/lib/users";
 import type { RemoteUser } from "@/types";
@@ -79,11 +80,6 @@ withDefaults(
         showBtnText: false,
     },
 );
-
-/** Scroll the page to the position of the given user. */
-function scrollTo(user: RemoteUser): void {
-    scrollToUser(user);
-}
 
 function toggleFollow(user: RemoteUser): void {
     store.userToFollow = store.userToFollow === user.id ? "" : user.id;

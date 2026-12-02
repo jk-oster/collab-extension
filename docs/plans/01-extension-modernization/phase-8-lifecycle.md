@@ -11,7 +11,7 @@ touches: [src/components/App.vue, src/components/UserScrollFollow.vue, src/compo
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

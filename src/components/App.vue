@@ -27,7 +27,7 @@
                     </button>
                     <button class="col-ex-btn" @click="deleteCurrentSession()">
                         <icon name="bin"></icon>
-                        Delete Session
+                        Leave Session
                     </button>
                 </div>
                 <div>Session ID: "{{ store.sessionId }}"</div>
@@ -74,31 +74,35 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import Draggable from "@/components/Draggable.vue";
 import Icon from "@/components/Icon.vue";
 import Messages from "@/components/Messages.vue";
 import Shapes from "@/components/Shapes.vue";
 import UserCursor from "@/components/UserCursor.vue";
 import UserScrollFollow from "@/components/UserScrollFollow.vue";
+import { useFollow } from "@/composables/useFollow";
+import { useSelectionSync } from "@/composables/useSelectionSync";
+import { useSession } from "@/composables/useSession";
 import { getWindowTotalHeight } from "@/lib/coordinates";
-import { filterUsersForDisplay } from "@/lib/users";
-import { onMessage } from "@/messaging";
 import {
     copySessionId,
     createSession,
     deleteCurrentSession,
-    initService,
     joinSession,
-    restartInterval,
     setName,
-} from "@/service";
+} from "@/lib/session-actions";
+import { filterUsersForDisplay } from "@/lib/users";
+import { onMessage } from "@/messaging";
 import { store } from "@/store";
 
 const usersToDisplay = computed(() =>
     filterUsersForDisplay(store.users, store.userId, store.showSelf),
 );
 
+const session = useSession();
+const selectionSync = useSelectionSync();
+const follow = useFollow();
 const removeMessageHandlers: Array<() => void> = [];
 
 function viewportWidth(): number {
@@ -113,7 +117,7 @@ function toggleOffCanvas(): void {
     store.showOffCanvas = !store.showOffCanvas;
 }
 
-onMounted(async () => {
+function registerMessageHandlers(): void {
     removeMessageHandlers.push(
         onMessage("ui:toggle-sidebar", () => toggleOffCanvas()),
         onMessage("ui:create-session", () => void createSession()),
@@ -121,16 +125,32 @@ onMounted(async () => {
         onMessage("ui:leave-session", () => void deleteCurrentSession()),
         onMessage("ui:set-name", () => setName()),
         onMessage("ui:copy-session-id", () => void copySessionId()),
-        onMessage("ui:restart-interval", () => restartInterval()),
+        onMessage("ui:restart-interval", () => session.restartPositionSync()),
     );
+}
 
-    await initService();
+onMounted(async () => {
+    try {
+        await session.start();
+    } catch (error) {
+        console.error("[app] Failed to initialize the content runtime", error);
+        session.stop();
+        return;
+    }
+
+    registerMessageHandlers();
+    selectionSync.start();
+    follow.start();
 });
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
     for (const removeHandler of removeMessageHandlers) {
         removeHandler();
     }
     removeMessageHandlers.length = 0;
+
+    selectionSync.stop();
+    follow.stop();
+    session.stop();
 });
 </script>

@@ -77,11 +77,16 @@ export async function joinSession(sessionId: string = store.sessionId): Promise<
   await sessionService.joinSession(sessionId, currentUser());
 }
 
+/** Delete the user document, then detach the tab; unsubscribe also runs if the delete fails. */
 export async function leaveSession(sessionId: string = store.sessionId): Promise<void> {
-  await sessionService.leaveSession(store.userId);
-
-  if (sessionId) {
-    await unsubscribe(sessionId, store.userId);
+  try {
+    if (store.userId) {
+      await sessionService.leaveSession(store.userId);
+    }
+  } finally {
+    if (sessionId) {
+      await unsubscribe(sessionId, store.userId);
+    }
   }
 }
 
