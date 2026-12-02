@@ -44,7 +44,7 @@ The runtime also carries structural debt: every context initializes its own Fire
 
 **CSS isolation — shadow DOM with inline CSS (chosen).** All in-page UI mounts into `createIsolatedElement` with `css: { textContent }` from `import contentCss from "@/style/content.scss?inline"`. This avoids the reference's global `content_scripts[].css` injection, which we do not need because no UI is rendered into the host page. Host-page text highlighting stays outside the shadow root by design.
 
-**Icons — inline SVG from the existing set (chosen).** `vue-icomoon` is unmaintained since 2023 and its package `exports` hides its declarations from modern `moduleResolution`. A small typed renderer over the existing `selection.json` removes the dependency and the 100 KB JSON from the runtime path.
+**Icons — inline SVG from the existing set (chosen).** `vue-icomoon` is unmaintained since 2023 and its package `exports` hides its declarations from modern `moduleResolution`. A small typed renderer over the existing 24 KB `selection.json` removes the dependency while keeping the icon set as a plain data import.
 
 **Store — `@vueuse/core` watchers over `chrome.storage.sync` (chosen).** Defaults live in `config.ts`, storage access in `storage.ts`, one reactive singleton in `store.ts`. The popup stops using a detached copy and consumes the same store.
 
@@ -71,9 +71,9 @@ Risks and mitigations in this plan:
 
 - [Phase 1: Toolchain and dual-target build](phase-1-toolchain.md) — done
 - [Phase 2: TypeScript foundation, storage and store](phase-2-foundation.md) — done
-- [Phase 3: Background session service and typed messaging](phase-3-background-service.md) — open
+- [Phase 3: Background session service and typed messaging](phase-3-background-service.md) — done
 - [Phase 4: Shadow-DOM mount and CSS isolation](phase-4-shadow-dom.md) — done
-- [Phase 5: Shell and primitive components](phase-5-components.md) — open
+- [Phase 5: Shell and primitive components](phase-5-components.md) — done
 - [Phase 6: Shapes and Tiptap editor](phase-6-shapes.md) — open
 - [Phase 7: Messages and HTML sanitization](phase-7-messages.md) — open
 - [Phase 8: Session, selection and follow lifecycle](phase-8-lifecycle.md) — open

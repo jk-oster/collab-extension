@@ -6,7 +6,7 @@ tags: [plan, phase, vue, shapes, tiptap]
 timestamp: 2026-12-02T18:47:40+01:00
 id: 6
 depends_on: [3, 5]
-touches: [src/components/Shapes.vue, src/lib/shapes.ts]
+touches: [src/components/Shapes.vue, src/lib/shapes.ts, src/types.ts]
 ---
 
 [← Overview](overview.md)

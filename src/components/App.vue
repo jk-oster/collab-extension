@@ -1,13 +1,12 @@
 <template>
-    <draggable type="fixed" additionalClass="col-ex-drag-menu">
-        <!--user-scroll-follow :users="usersToDisplay"/-->
+    <draggable position-type="fixed" additional-class="col-ex-drag-menu">
         <button class="col-ex-btn" @click="toggleOffCanvas">
             <icon name="eye"></icon>
             Toggle Sidebar
         </button>
     </draggable>
 
-    <div :class="(store.showOffCanvas ? ' col-ex-translate-x-0 ' : ' col-ex-translate-x-full ') + ' col-ex-sidebar'">
+    <div :class="['col-ex-sidebar', store.showOffCanvas ? 'col-ex-translate-x-0' : 'col-ex-translate-x-full']">
         <details>
             <summary class="col-ex-summary">
                 <h3>COLLAB EXT</h3>
@@ -18,16 +17,15 @@
             </summary>
             <div>
                 <div>
-                    <button class="col-ex-btn" @click="copyToClipboard">
+                    <button class="col-ex-btn" @click="copySessionId()">
                         <icon name="paste"></icon>
                         Copy Session ID
                     </button>
-                    <button class="col-ex-btn" @click="setName">
+                    <button class="col-ex-btn" @click="setName()">
                         <icon name="pencil"></icon>
                         Set name
-
                     </button>
-                    <button class="col-ex-btn" @click="deleteCurrentSession">
+                    <button class="col-ex-btn" @click="deleteCurrentSession()">
                         <icon name="bin"></icon>
                         Delete Session
                     </button>
@@ -39,14 +37,14 @@
                 <div>Sync On: "{{ store.syncOn }}"</div>
                 <div>Show Self: "{{ store.showSelf }}"</div>
                 <div>Cursor Size: "{{ store.cursorSize }}px"</div>
-                <div>{{ store.positionType }}X: "{{ (store.mouseX * windowTotalWidth).toFixed(0) }}"</div>
-                <div>{{ store.positionType }}Y: "{{ (store.mouseY * windowTotalHeight).toFixed(0) }}"</div>
+                <div>{{ store.positionType }}X: "{{ (store.mouseX * viewportWidth()).toFixed(0) }}"</div>
+                <div>{{ store.positionType }}Y: "{{ (store.mouseY * documentHeight()).toFixed(0) }}"</div>
                 <div>
                     <span>Users:</span>
                     <ul>
-                        <li v-for="user of store.users">
+                        <li v-for="user of store.users" :key="user.id">
                             {{ user.id }}: <span>{{ user.name.slice(0, 10) }}</span> - <a
-                                href="{{ user.url }}">{{ user.url.slice(0, 25) }}</a>
+                                :href="user.url">{{ user.url.slice(0, 25) }}</a>
                         </li>
                     </ul>
                 </div>
@@ -61,91 +59,78 @@
             <messages v-if="store.sessionId && store.name"></messages>
         </template>
         <template v-else>
-            <button class="col-ex-btn" @click="createSession">
+            <button class="col-ex-btn" @click="createSession()">
                 <icon name="users"></icon>
                 Create session
             </button>
-            <button class="col-ex-btn" @click="joinSession">
+            <button class="col-ex-btn" @click="joinSession()">
                 <icon name="user-plus"></icon>
                 Join session
             </button>
         </template>
-
-
     </div>
 
     <user-cursor :users="usersToDisplay"></user-cursor>
-
 </template>
 
-<script>
-import {saveToExtStorageAnd, store} from "@/store";
-import {
-    addExtensionMessageListener,
-    copyToClipboard, deleteCurrentSession,
-    dispatchExtensionMessage, getWindowTotalHeight,
-    setName
-} from "@/service";
-import UserCursor from "@/components/UserCursor.vue";
-import UserScrollFollow from "@/components/UserScrollFollow.vue";
-import {initService} from "@/service";
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted } from "vue";
+import Draggable from "@/components/Draggable.vue";
+import Icon from "@/components/Icon.vue";
 import Messages from "@/components/Messages.vue";
 import Shapes from "@/components/Shapes.vue";
-import Icon from "@/components/Icon.vue";
-import Draggable from "@/components/Draggable.vue";
+import UserCursor from "@/components/UserCursor.vue";
+import UserScrollFollow from "@/components/UserScrollFollow.vue";
+import { getWindowTotalHeight } from "@/lib/coordinates";
+import { filterUsersForDisplay } from "@/lib/users";
+import { onMessage } from "@/messaging";
+import {
+    copySessionId,
+    createSession,
+    deleteCurrentSession,
+    initService,
+    joinSession,
+    restartInterval,
+    setName,
+} from "@/service";
+import { store } from "@/store";
 
-export default {
-    name: "App",
-    components: {Icon, Shapes, Messages, UserScrollFollow, UserCursor, Draggable},
+const usersToDisplay = computed(() =>
+    filterUsersForDisplay(store.users, store.userId, store.showSelf),
+);
 
-    async mounted() {
-        await initService();
-        addExtensionMessageListener('toggle-sidebar', this.toggleOffCanvas);
-    },
+const removeMessageHandlers: Array<() => void> = [];
 
-    computed: {
-        usersToDisplay() {
-            if (store.showSelf) return store.users;
-            return store.users.filter(user => user.id !== store.userId);
-        },
-
-        store() {
-            return store;
-        },
-
-        windowTotalHeight() {
-            return getWindowTotalHeight();
-        },
-
-        windowTotalWidth() {
-            return window.innerWidth;
-        }
-    },
-    methods: {
-        getWindowTotalHeight,
-        deleteCurrentSession,
-        setName,
-        copyToClipboard,
-        createSession() {
-            dispatchExtensionMessage('create-session');
-        },
-
-        joinSession() {
-            dispatchExtensionMessage('join-session');
-        },
-
-        toggleOffCanvas() {
-            store.showOffCanvas = !store.showOffCanvas;
-
-            saveToExtStorageAnd(store, 'showOffCanvas', store.showOffCanvas);
-        },
-
-        saveMenuPosition({left, top}) {
-            saveToExtStorageAnd(store, 'menuLeft', left);
-            saveToExtStorageAnd(store, 'menuTop', top);
-
-        }
-    }
+function viewportWidth(): number {
+    return window.innerWidth;
 }
 
+function documentHeight(): number {
+    return getWindowTotalHeight();
+}
+
+function toggleOffCanvas(): void {
+    store.showOffCanvas = !store.showOffCanvas;
+}
+
+onMounted(async () => {
+    removeMessageHandlers.push(
+        onMessage("ui:toggle-sidebar", () => toggleOffCanvas()),
+        onMessage("ui:create-session", () => void createSession()),
+        onMessage("ui:join-session", () => void joinSession()),
+        onMessage("ui:leave-session", () => void deleteCurrentSession()),
+        onMessage("ui:set-name", () => setName()),
+        onMessage("ui:copy-session-id", () => void copySessionId()),
+        onMessage("ui:restart-interval", () => restartInterval()),
+    );
+
+    await initService();
+});
+
+onUnmounted(() => {
+    for (const removeHandler of removeMessageHandlers) {
+        removeHandler();
+    }
+    removeMessageHandlers.length = 0;
+});
 </script>

@@ -1,50 +1,72 @@
 <template>
-    <div :class="'col-ex-draggable ' + additionalClass" :style="{ left: left + 'px', top: top + 'px', position: type }" @mousedown="startDrag">
+    <div
+        :class="['col-ex-draggable', additionalClass]"
+        :style="{ left: `${left}px`, top: `${top}px`, position: positionType }"
+        @mousedown="startDrag"
+    >
         <slot />
     </div>
-    <div v-if="dragging && dragShield" class="col-ex-drag-shield" @mousedown.prevent="()=>{}" />
+    <div v-if="dragging && showDragShield" class="col-ex-drag-shield" @mousedown.prevent="() => {}" />
 </template>
 
-<script>
-export default {
-    props: ['initialLeft', 'initialTop', 'dragShield', 'type' , 'additionalClass'],
-    emits: ['dragging'],
-    data() {
-        return {
-            dragging: false,
-            rel: null,
-            left: this.initialLeft ?? window.innerWidth - 200,
-            top: this.initialTop ?? window.innerHeight - 100,
-            dragShield: this.dragShield ?? false,
-            type: this.type ?? 'fixed',
-        };
-    },
-    methods: {
-        startDrag(e) {
-            e.preventDefault();
-            this.rel = { x: e.clientX - this.left, y: e.clientY - this.top };
-            this.dragging = true;
-            window.addEventListener('mousemove', this.move);
-            window.addEventListener('mouseup', this.stopDrag);
-        },
-        move(e) {
-            e.preventDefault();
-            if (this.dragging) {
-                this.left = e.clientX - this.rel.x;
-                this.top = e.clientY - this.rel.y;
-            }
-        },
-        stopDrag() {
-            this.$emit('dragging', {
-                left: this.left,
-                top: this.top,
-            });
+<script setup lang="ts">
+import { onUnmounted, ref } from "vue";
 
-            this.dragging = false;
-            this.rel = null;
-            window.removeEventListener('mousemove', this.move);
-            window.removeEventListener('mouseup', this.stopDrag);
-        },
+type PositionType = "fixed" | "absolute" | "relative";
+
+const props = withDefaults(
+    defineProps<{
+        initialLeft?: number;
+        initialTop?: number;
+        showDragShield?: boolean;
+        positionType?: PositionType;
+        additionalClass?: string;
+    }>(),
+    {
+        showDragShield: false,
+        positionType: "fixed",
+        additionalClass: "",
     },
-};
+);
+
+const emit = defineEmits<{
+    dragging: [payload: { left: number; top: number }];
+}>();
+
+const dragging = ref(false);
+const left = ref(props.initialLeft ?? window.innerWidth - 200);
+const top = ref(props.initialTop ?? window.innerHeight - 100);
+let offset: { x: number; y: number } | null = null;
+
+function startDrag(event: MouseEvent): void {
+    event.preventDefault();
+
+    offset = { x: event.clientX - left.value, y: event.clientY - top.value };
+    dragging.value = true;
+
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", stopDrag);
+}
+
+function move(event: MouseEvent): void {
+    event.preventDefault();
+    if (!dragging.value || !offset) return;
+
+    left.value = event.clientX - offset.x;
+    top.value = event.clientY - offset.y;
+}
+
+function stopDrag(): void {
+    emit("dragging", { left: left.value, top: top.value });
+
+    dragging.value = false;
+    offset = null;
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", stopDrag);
+}
+
+onUnmounted(() => {
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", stopDrag);
+});
 </script>

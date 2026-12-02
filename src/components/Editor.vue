@@ -1,81 +1,60 @@
 <template>
-    <editor-content :editor="editor" class="test"/>
+    <editor-content :editor="editor" />
 </template>
 
-<script>
-import StarterKit from '@tiptap/starter-kit'
-import {Editor, EditorContent} from '@tiptap/vue-3'
-import {getRandId} from "@/lib/id";
+<script setup lang="ts">
+import StarterKit from "@tiptap/starter-kit";
+import { EditorContent, useEditor } from "@tiptap/vue-3";
+import { watch } from "vue";
+import { getRandId } from "@/lib/id";
 
-export default {
-    components: {
-        EditorContent,
+const props = withDefaults(
+    defineProps<{
+        modelValue?: string;
+        editorId?: string;
+        editorClass?: string;
+    }>(),
+    {
+        modelValue: "",
+        editorId: "",
+        editorClass: "",
     },
+);
 
-    props: {
-        modelValue: {
-            type: String,
-            default: '',
-        },
-        editorId: {
-            type: String,
-            default: '',
-        },
-        editorClass: {
-            type: String,
-            default: '',
-        },
-    },
+const emit = defineEmits<{
+    "update:modelValue": [value: string];
+}>();
 
-    emits: ['update:modelValue'],
-
-    data() {
-        return {
-            editor: null,
-        }
-    },
-
-    watch: {
-        modelValue(value) {
-            // HTML
-            const isSame = this.editor.getHTML() === value
-
-            // JSON
-            // const isSame = JSON.stringify(this.editor.getJSON()) === JSON.stringify(value)
-
-            if (isSame) {
-                return
-            }
-
-            this.editor.commands.setContent(value, false)
+const editor = useEditor({
+    editorProps: {
+        attributes: {
+            class: props.editorClass,
+            id: props.editorId || getRandId(),
         },
     },
-
-    mounted() {
-        this.editor = new Editor({
-            editorProps: {
-                attributes: {
-                    class: this.editorClass,
-                    id: this.editorId ?? getRandId(),
-                },
-            },
-
-            extensions: [
-                StarterKit,
-            ],
-            content: this.modelValue,
-            onUpdate: () => {
-                // HTML
-                this.$emit('update:modelValue', this.editor.getHTML())
-
-                // JSON
-                // this.$emit('update:modelValue', this.editor.getJSON())
-            },
-        })
+    extensions: [
+        // StarterKit v3 ships link, underline, trailingNode and listKeymap by default;
+        // v2 did not, so the schema must stay unchanged for existing content.
+        StarterKit.configure({
+            link: false,
+            underline: false,
+            trailingNode: false,
+            listKeymap: false,
+        }),
+    ],
+    content: props.modelValue,
+    onUpdate: ({ editor: instance }) => {
+        emit("update:modelValue", instance.getHTML());
     },
+});
 
-    beforeUnmount() {
-        this.editor.destroy()
+watch(
+    () => props.modelValue,
+    (value) => {
+        const instance = editor.value;
+        if (!instance || instance.getHTML() === value) return;
+
+        instance.commands.setContent(value, { emitUpdate: false });
     },
-}
+);
 </script>

@@ -20,6 +20,7 @@ import {
 
 let interval = 0;
 
+/** @returns {Promise<void>} Resolves once settings and listeners are ready. */
 export async function initService() {
 
     // Load persisted settings and start syncing them with extension storage
@@ -59,13 +60,7 @@ export async function initService() {
     addExtensionMessageListener('create-session', createSession);
     addExtensionMessageListener('leave-session', deleteCurrentSession);
     addExtensionMessageListener('set-name', setName);
-    addExtensionMessageListener('copy-to-clipboard', () => {
-        // Set focus on the document again through alert before copying to enable copy to clipboard
-        alert('Session ID copied to clipboard!');
-        copyToClipboard(store.sessionId).catch((error) => {
-            console.error('[service] Failed to copy the session id', error);
-        });
-    });
+    addExtensionMessageListener('copy-to-clipboard', copySessionId);
 
     // Synchronize position with the session service
     restartInterval();
@@ -96,13 +91,29 @@ export function initFollowUser() {
     }, 300);
 }
 
+/** @param {import("@/types").RemoteUser} user */
 export function scrollToUser(user) {
     window.scrollTo(user.mouseX * window.innerWidth, (user.mouseY * getWindowTotalHeight()) - (window.innerHeight / 2));
 }
 
 // Copy text to clipboard
+/** @param {string} [text] @returns {Promise<void>} */
 export async function copyToClipboard(text = '') {
     return navigator.clipboard.writeText(text);
+}
+
+/**
+ * Copy the current session id. The alert restores focus to the document, which
+ * the clipboard API needs in Chrome.
+ */
+export async function copySessionId() {
+    alert('Session ID copied to clipboard!');
+
+    try {
+        await copyToClipboard(store.sessionId);
+    } catch (error) {
+        console.error('[service] Failed to copy the session id', error);
+    }
 }
 
 // Selection handling services
@@ -197,6 +208,7 @@ export function restartInterval() {
 }
 
 // Create new session in the session service and join it
+/** @returns {Promise<void>} */
 export async function createSession() {
 
     const sessionId = await createSessionInSession();
@@ -218,6 +230,7 @@ export async function createSession() {
 }
 
 // Delete the user from the session service, store, extension storage and leave it
+/** @returns {Promise<void>} */
 export async function deleteCurrentSession() {
     const currentSessionId = store.sessionId;
     saveToExtStorageAnd(store, 'sessionId', '');
@@ -226,6 +239,7 @@ export async function deleteCurrentSession() {
 }
 
 // Set name in store and extension storage
+/** @returns {void} */
 export function setName() {
     const name = prompt('Enter your name');
     if (name) {
@@ -234,6 +248,7 @@ export function setName() {
 }
 
 // Give user the option to enter a session id and join it
+/** @returns {Promise<void>} */
 export async function joinSession() {
 
     // If no name is set, prompt user to set one
@@ -257,7 +272,7 @@ export async function startSession() {
 }
 
 // Legacy action routing for components that still speak the {action, data} protocol.
-// Phase 5/7 replace these call sites with direct imports from "@/session".
+// Phases 6/7 replace these call sites with direct imports from "@/session".
 export async function sendToRuntime({action = '', data = null}) {
     switch (action) {
         case 'create-session':
@@ -283,7 +298,7 @@ export async function sendToRuntime({action = '', data = null}) {
 
 // Extension Messaging Service
 
-// Legacy popup -> content-script bridge; Popup.vue is rewritten in phase 5.
+// Unused since phase 5 moved the popup to the typed ui:* events in messaging.ts.
 export async function sendToCurrentContentScript(message = {action: '', data: null}) {
     try {
         const tabs = await browser.tabs.query({active: true, currentWindow: true});
@@ -297,7 +312,7 @@ export async function sendToCurrentContentScript(message = {action: '', data: nu
     }
 }
 
-// Legacy popup -> all content-scripts bridge; Popup.vue is rewritten in phase 5.
+// Unused since phase 5; kept until the legacy bridge is removed in phase 8.
 export async function sendToAllContentScripts({action = '', data = null}, responseCallback = () => {
 }) {
     try {

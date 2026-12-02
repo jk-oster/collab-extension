@@ -6,12 +6,12 @@ tags: [plan, phase, vue, typescript, components, tiptap]
 timestamp: 2026-12-02T18:47:40+01:00
 id: 5
 depends_on: [2, 3, 4]
-touches: [src/components/App.vue, src/components/Draggable.vue, src/components/Icon.vue, src/components/UserCursor.vue, src/components/UserScrollFollow.vue, src/components/Editor.vue, src/components/Popup.vue, src/popup/popup.html, src/popup/popup.css, src/lib/users.ts, src/lib/tabs.ts, package.json, pnpm-lock.yaml]
+touches: [src/components/App.vue, src/components/Draggable.vue, src/components/Icon.vue, src/components/UserCursor.vue, src/components/UserScrollFollow.vue, src/components/Editor.vue, src/components/Popup.vue, src/popup/popup.html, src/popup/popup.css, src/lib/users.ts, src/lib/tabs.ts, src/messaging.ts, package.json, pnpm-lock.yaml]
 ---
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

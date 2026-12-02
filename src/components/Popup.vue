@@ -11,7 +11,7 @@
             <div>
                 <label for="syncOn">
                     Sync on
-                    <input id="syncOn" name="syncOn" v-model="store.syncOn" type="checkbox" @change="saveSettings()"/>
+                    <input id="syncOn" name="syncOn" v-model="store.syncOn" type="checkbox" />
                 </label>
             </div>
             <div>
@@ -35,21 +35,18 @@
                 </button>
             </div>
             <div>
-
                 <button class="col-ex-btn" @click="joinSession()">
                     <icon name="user-plus"></icon>
                     Join Session
                 </button>
             </div>
             <div>
-
-                <button class="col-ex-btn" @click="copyToClipboard()">
+                <button class="col-ex-btn" @click="copySessionId()">
                     <icon name="paste"></icon>
                     Copy session ID
                 </button>
             </div>
             <div>
-
                 <button class="col-ex-btn" @click="setName()">
                     <icon name="pencil"></icon>
                     Set Name
@@ -59,27 +56,31 @@
             <div>
                 <label for="color">
                     User color
-                    <input type="color" id="color" name="color" v-model="store.color" @change="saveSettings()"/>
+                    <input id="color" name="color" v-model="store.color" type="color" />
                 </label>
             </div>
             <div>
                 <label for="updateInterval">
                     Update interval
-                    <select id="updateInterval" name="updateInterval" v-model="store.updateInterval"
-                            @change="restartInterval()">
-                        <option value="50">50ms</option>
-                        <option value="100">100ms</option>
-                        <option value="300">300ms</option>
-                        <option value="500">500ms</option>
-                        <option value="1000">1s</option>
-                        <option value="2000">2s</option>
+                    <select
+                        id="updateInterval"
+                        name="updateInterval"
+                        v-model.number="store.updateInterval"
+                        @change="restartInterval()"
+                    >
+                        <option :value="50">50ms</option>
+                        <option :value="100">100ms</option>
+                        <option :value="300">300ms</option>
+                        <option :value="500">500ms</option>
+                        <option :value="1000">1s</option>
+                        <option :value="2000">2s</option>
                     </select>
                 </label>
             </div>
             <div>
                 <label for="positionType">
                     Position detection type
-                    <select id="positionType" name="positionType" v-model="store.positionType" @change="saveSettings()">
+                    <select id="positionType" name="positionType" v-model="store.positionType">
                         <option value="client">client</option>
                         <option value="screen">screen</option>
                         <option value="layer">layer</option>
@@ -91,100 +92,61 @@
             <div>
                 <label for="showSelf">
                     Show own cursor
-                    <input id="showSelf" name="showSelf" v-model="store.showSelf" type="checkbox"
-                           @change="saveSettings()"/>
+                    <input id="showSelf" name="showSelf" v-model="store.showSelf" type="checkbox" />
                 </label>
             </div>
             <div>
                 <label for="cursorSize">
                     Cursor size
-                    <input id="cursorSize" max="150" name="cursorSize" v-model="store.cursorSize" type="number"
-                           @change="saveSettings()"/>
+                    <input
+                        id="cursorSize"
+                        name="cursorSize"
+                        v-model.number="store.cursorSize"
+                        max="150"
+                        type="number"
+                    />
                 </label>
             </div>
         </div>
-
     </div>
 </template>
 
-<script>
-import {
-    loadAllFromExtStorageTo,
-    saveToExtStorageFrom,
-} from "@/store";
-import {
-    sendToAllContentScripts,
-    sendToCurrentContentScript
-} from "@/service"
+<script setup lang="ts">
+import { onMounted } from "vue";
 import Icon from "@/components/Icon.vue";
+import { sendToActiveTab } from "@/lib/tabs";
+import { initializeStore, store } from "@/store";
 
-export default {
-    name: "Popup",
-    components: {Icon},
+onMounted(async () => {
+    // Same singleton as the content script; the store watcher persists every edit.
+    await initializeStore();
+});
 
-    data() {
-        return {
-            store: {
-                syncOn: false,
-                updateInterval: 500,
-                positionType: "page",
-                showSelf: true,
-                cursorSize: 20,
-                sessionId: "",
-                name: "",
-            },
-        }
-    },
+function toggleSidebar(): void {
+    void sendToActiveTab("ui:toggle-sidebar");
+}
 
-    mounted() {
-        // Load all saved settings from extension storage to store
-        loadAllFromExtStorageTo(this.store);
-    },
+function createSession(): void {
+    void sendToActiveTab("ui:create-session");
+}
 
-    methods: {
-        saveSettings() {
-            saveToExtStorageFrom(this.store);
-        },
+function deleteCurrentSession(): void {
+    void sendToActiveTab("ui:leave-session");
+}
 
-        toggleSidebar() {
-            sendToCurrentContentScript({action: 'toggle-sidebar'});
-        },
+function joinSession(): void {
+    void sendToActiveTab("ui:join-session");
+}
 
-        restartInterval() {
-            this.saveSettings();
-            setTimeout(() => {
-                sendToCurrentContentScript({action: 'restart-interval', updateInterval: this.store.updateInterval});
-            }, 300);
-        },
+function copySessionId(): void {
+    void sendToActiveTab("ui:copy-session-id");
+}
 
-        copyToClipboard() {
-            sendToCurrentContentScript({action: 'copy-to-clipboard', text: this.store.sessionId});
-        },
+function setName(): void {
+    void sendToActiveTab("ui:set-name");
+}
 
-        // Create new session in firebase and join it
-        createSession() {
-            sendToCurrentContentScript({action: 'create-session'});
-        },
-
-        // Delete session in firebase, store, extension storage and leave it
-        deleteCurrentSession() {
-            sendToCurrentContentScript({action: 'leave-session', sessionId: this.store.sessionId});
-        },
-
-        // Set name in store and extension storage
-        setName() {
-            sendToCurrentContentScript({action: 'set-name', name: this.store.name});
-        },
-
-        // Join session in firebase
-        joinSession() {
-            sendToCurrentContentScript({action: 'join-session', sessionId: this.store.sessionId});
-        }
-    }
+function restartInterval(): void {
+    void sendToActiveTab("ui:restart-interval");
 }
 </script>
-
-<style scoped lang="scss">
-
-
-</style>

@@ -11,7 +11,7 @@ touches: [src/background.js, src/background.ts, src/firebase.js, src/background-
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

@@ -1,37 +1,56 @@
 <template>
     <div class="col-ex-scroll-to-container">
-        <div v-if="users.length === 0" :style="{display: 'flex', 'justify-content': 'space-between'}">
+        <div v-if="users.length === 0" :style="{ display: 'flex', 'justify-content': 'space-between' }">
             <span>Invite other users to join you!</span>
-            <button class="col-ex-btn" @click="copyToClipboard">
+            <button class="col-ex-btn" @click="copySessionId()">
                 <icon name="paste"></icon>
                 Copy Session ID
             </button>
         </div>
-        <template v-for="user in users">
+        <template v-for="user in users" :key="user.id">
             <div class="col-ex-avatar-container">
                 <div>
-                    <span @click="scrollTo(user)" class="col-ex-avatar" :style="'background-color: ' + user.color"
-                          :title="user.name">{{ getInitialLetter(user.name) }}</span>
+                    <span
+                        class="col-ex-avatar"
+                        :style="{ backgroundColor: user.color }"
+                        :title="getDisplayName(user.name)"
+                        @click="scrollTo(user)"
+                    >{{ getInitials(user.name) }}</span>
                 </div>
                 <div>
-                    <div class="col-ex-avatar-name" :title="user.name">{{ user.name }}</div>
+                    <div class="col-ex-avatar-name" :title="getDisplayName(user.name)">
+                        {{ getDisplayName(user.name) }}
+                    </div>
                     <div>
-                        <button v-if="onSameUrl(user.url)" class="col-ex-btn" @click="scrollTo(user)"
-                                :title="'Scroll to' + user.name">
+                        <button
+                            v-if="isUserOnCurrentPage(user)"
+                            class="col-ex-btn"
+                            :title="'Scroll to ' + getDisplayName(user.name)"
+                            @click="scrollTo(user)"
+                        >
                             <icon name="location"></icon>
                             <span v-show="showBtnText">
                                 Scroll to
                             </span>
                         </button>
-                        <button v-if="onSameUrl(user.url)" class="col-ex-btn" @click="toggleFollow(user)"
-                                :title="(user.id === userToFollow ? 'Unfollow ' : 'Follow ') + user.name">
+                        <button
+                            v-if="isUserOnCurrentPage(user)"
+                            class="col-ex-btn"
+                            :title="(user.id === store.userToFollow ? 'Unfollow ' : 'Follow ') + getDisplayName(user.name)"
+                            @click="toggleFollow(user)"
+                        >
                             <icon name="magnet"></icon>
                             <span v-show="showBtnText">
-                                {{ user.id === userToFollow ? 'Unfollow ' : 'Follow ' }}
+                                {{ user.id === store.userToFollow ? 'Unfollow ' : 'Follow ' }}
                             </span>
                         </button>
-                        <a v-if="!onSameUrl(user.url)" class="col-ex-btn" :href="user.url" target="_blank"
-                           :title="'Open ' + user.name + '´s page'">
+                        <a
+                            v-if="!isUserOnCurrentPage(user)"
+                            class="col-ex-btn"
+                            :href="user.url"
+                            target="_blank"
+                            :title="'Open ' + getDisplayName(user.name) + '´s page'"
+                        >
                             <icon name="link"></icon>
                             <span v-show="showBtnText">
                                 Open page
@@ -39,50 +58,34 @@
                         </a>
                     </div>
                 </div>
-
-
             </div>
         </template>
     </div>
-
 </template>
 
-<script>
-import {store} from "@/store";
-import {copyToClipboard, scrollToUser} from "@/service";
+<script setup lang="ts">
 import Icon from "@/components/Icon.vue";
+import { copySessionId, scrollToUser } from "@/service";
+import { store } from "@/store";
+import { getDisplayName, getInitials, isUserOnCurrentPage } from "@/lib/users";
+import type { RemoteUser } from "@/types";
 
-export default {
-    name: "UserScrollFollow",
-    props: ['users', 'showBtnText'],
-    components: {Icon},
-    computed: {
-        userToFollow() {
-            return store.userToFollow;
-        },
+withDefaults(
+    defineProps<{
+        users: RemoteUser[];
+        showBtnText?: boolean;
+    }>(),
+    {
+        showBtnText: false,
     },
-    methods: {
-        copyToClipboard,
-        // Scroll window to center of the position of defined user
-        scrollTo(user) {
-            scrollToUser(user);
-        },
+);
 
-        getInitialLetter(name) {
-            return name.slice(0, 1);
-        },
+/** Scroll the page to the position of the given user. */
+function scrollTo(user: RemoteUser): void {
+    scrollToUser(user);
+}
 
-        toggleFollow(user) {
-            if (store.userToFollow === user.id) {
-                store.userToFollow = '';
-            } else {
-                store.userToFollow = user.id;
-            }
-        },
-
-        onSameUrl(url) {
-            return url === window.location.href;
-        },
-    }
+function toggleFollow(user: RemoteUser): void {
+    store.userToFollow = store.userToFollow === user.id ? "" : user.id;
 }
 </script>
