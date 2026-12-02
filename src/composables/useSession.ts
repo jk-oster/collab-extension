@@ -12,6 +12,7 @@ const FALLBACK_UPDATE_INTERVAL_MS = 1000;
 interface PositionSnapshot {
   mouseX: number;
   mouseY: number;
+  scrollY: number;
   selectedText: string;
   url: string;
 }
@@ -33,6 +34,7 @@ export function useSession(): SessionLifecycle {
     return {
       mouseX: store.mouseX,
       mouseY: store.mouseY,
+      scrollY: store.scrollY,
       selectedText: store.selectedText,
       url: store.url,
     };
@@ -44,6 +46,7 @@ export function useSession(): SessionLifecycle {
     return (
       lastPosition.mouseX !== store.mouseX ||
       lastPosition.mouseY !== store.mouseY ||
+      lastPosition.scrollY !== store.scrollY ||
       lastPosition.selectedText !== store.selectedText ||
       lastPosition.url !== store.url
     );
