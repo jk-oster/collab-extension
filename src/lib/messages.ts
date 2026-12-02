@@ -58,7 +58,14 @@ export function linkifyText(html: string): string {
 export function formatMessageDate(date: number): string {
   const parsed = new Date(date);
 
-  return Number.isNaN(parsed.getTime()) ? "" : parsed.toLocaleDateString();
+  return Number.isNaN(parsed.getTime())
+    ? ""
+    : parsed.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 }
 
 /**

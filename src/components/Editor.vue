@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import Placeholder from "@tiptap/extension-placeholder";
 import StarterKit from "@tiptap/starter-kit";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import { watch } from "vue";
@@ -13,11 +14,15 @@ const props = withDefaults(
         modelValue?: string;
         editorId?: string;
         editorClass?: string;
+        placeholder?: string;
+        ariaLabel?: string;
     }>(),
     {
         modelValue: "",
         editorId: "",
         editorClass: "",
+        placeholder: "",
+        ariaLabel: "Rich text editor",
     },
 );
 
@@ -30,6 +35,7 @@ const editor = useEditor({
         attributes: {
             class: props.editorClass,
             id: props.editorId || getRandId(),
+            "aria-label": props.ariaLabel,
         },
     },
     extensions: [
@@ -40,6 +46,9 @@ const editor = useEditor({
             underline: false,
             trailingNode: false,
             listKeymap: false,
+        }),
+        Placeholder.configure({
+            placeholder: props.placeholder,
         }),
     ],
     content: props.modelValue,

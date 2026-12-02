@@ -1,7 +1,14 @@
 <template>
-    <div class="col-ex-messages">
-        <div>Messages</div>
-        <div ref="messageContainer" class="col-ex-message-container">
+    <div
+        class="col-ex-messages"
+        @keydown.meta.enter.prevent="submitMessage"
+        @keydown.ctrl.enter.prevent="submitMessage"
+    >
+        <h2 class="col-ex-messages-title">Messages</h2>
+        <p v-if="renderedMessages.length === 0" class="col-ex-messages-empty">
+            No messages yet. Say hello.
+        </p>
+        <div ref="messageContainer" class="col-ex-message-container" role="log" aria-live="polite">
             <div
                 v-for="message in renderedMessages"
                 :key="message.id"
@@ -9,8 +16,14 @@
                 class="col-ex-message"
             >
                 <div class="col-ex-message-meta">
-                    <span class="col-ex-badge-element" :style="{ backgroundColor: getAuthorColor(message.user) }">
-                        {{ message.user }}
+                    <span
+                        class="col-ex-badge-element"
+                        :style="{
+                            backgroundColor: getAuthorColor(message.user),
+                            color: readableTextColor(getAuthorColor(message.user)),
+                        }"
+                    >
+                        {{ message.user || "Anonymous" }}
                     </span>
                     <span>{{ formatMessageDate(message.date) }}</span>
                 </div>
@@ -18,9 +31,17 @@
             </div>
         </div>
         <div class="col-ex-message-input">
-            <label style="display: none;" for="newMessage">New message</label>
-            <editor id="newMessage" class="col-ex-editor" v-model="newMessage" />
-            <button class="col-ex-btn" @click="submitMessage">Send message</button>
+            <label class="col-ex-visually-hidden" for="newMessage">New message</label>
+            <editor
+                id="newMessage"
+                class="col-ex-editor"
+                v-model="newMessage"
+                placeholder="Write a message…"
+                aria-label="Message"
+            />
+            <button class="col-ex-btn col-ex-btn-primary" :disabled="!canSend" @click="submitMessage">
+                Send
+            </button>
         </div>
     </div>
 </template>
@@ -28,6 +49,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import Editor from "@/components/Editor.vue";
+import { readableTextColor } from "@/lib/color";
 import { getRandId } from "@/lib/id";
 import { formatMessageDate, linkifyText, sanitizeMessageHtml, sortMessages } from "@/lib/messages";
 import { addMessage } from "@/session";
@@ -40,6 +62,10 @@ interface RenderedMessage extends Message {
 
 const newMessage = ref("");
 const messageContainer = ref<HTMLElement | null>(null);
+
+const canSend = computed(
+    () => newMessage.value.length > 0 && newMessage.value !== "<p></p>",
+);
 
 /** Sorted once per change and sanitized there; the template only renders trusted HTML. */
 const renderedMessages = computed<RenderedMessage[]>(() =>
@@ -54,7 +80,7 @@ const renderedMessages = computed<RenderedMessage[]>(() =>
  * by display name and falls back to red once the author leaves the session.
  */
 function getAuthorColor(user: string): string {
-    return store.users.find((entry) => entry.name === user)?.color ?? "#f00";
+    return store.users.find((entry) => entry.name === user)?.color ?? "#d53032";
 }
 
 function scrollToBottom(): void {
@@ -73,9 +99,9 @@ onMounted(scheduleScrollToBottom);
 watch(() => store.messages, scheduleScrollToBottom, { deep: true });
 
 async function submitMessage(): Promise<void> {
-    const text = newMessage.value;
-    if (text.length === 0 || text === "<p></p>") return;
+    if (!canSend.value) return;
 
+    const text = newMessage.value;
     const message: Message = {
         id: getRandId(),
         user: store.name,

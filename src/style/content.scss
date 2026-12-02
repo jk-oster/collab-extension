@@ -407,7 +407,7 @@
   }
 
   &-messages {
-    margin-top: 10px;
+    margin-top: 1em;
 
     p, ul, ol, h1, h2, h3, h4, h5, code, pre {
       margin-top: 0.25em;
@@ -420,18 +420,31 @@
     }
   }
 
+  &-messages-title {
+    margin: 0 0 0.5em;
+    font-size: 1em;
+    font-weight: 700;
+  }
+
+  &-messages-empty {
+    margin: 0 0 0.5em;
+    color: var(--col-ex-muted);
+    font-size: 0.8125em;
+  }
+
   &-message-container {
-    overflow-y: scroll;
-    max-height: 400px;
-    margin-top: 5px;
+    max-height: min(400px, 50vh);
+    overflow-y: auto;
+    padding-right: 0.25em;
   }
 
   &-message {
-    margin-right: 5px;
-    margin-bottom: 5px;
-    padding: 5px;
-    border-radius: 5px;
-    background-color: #232835;
+    margin-bottom: 0.5em;
+    padding: 0.55em 0.65em;
+    border: 1px solid var(--col-ex-border);
+    border-radius: var(--col-ex-radius-sm);
+    background-color: var(--col-ex-surface-muted);
+    color: var(--col-ex-text);
 
     p {
       margin-top: 0.25em;
@@ -445,14 +458,18 @@
 
     &-meta {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      margin: 0 5px;
-      font-size: 0.5em;
+      gap: 0.5em;
+      margin-bottom: 0.35em;
+      color: var(--col-ex-muted);
+      font-size: 0.75em;
     }
 
     &-content {
-      margin: 0 5px;
-      font-size: 0.8em;
+      color: var(--col-ex-text);
+      font-size: 0.875em;
+      overflow-wrap: anywhere;
     }
 
     &-input > input {
@@ -461,54 +478,81 @@
   }
 
   &-link {
-    color: #009dff;
+    color: var(--col-ex-primary);
 
     &:hover {
       text-decoration: underline;
     }
   }
 
+  &-message-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5em;
+    margin-top: 0.5em;
+  }
+
   &-editor {
-    margin-top: 0;
-    margin-bottom: 5px;
-    min-height: 2em;
-    background-color: #fff;
-    width: 100%;
-    border: none;
-    outline: none;
-    padding: 0 5px;
-    border-radius: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 2.75em;
+    margin: 0;
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--col-ex-border);
+    border-radius: var(--col-ex-radius-sm);
+    background-color: var(--col-ex-surface);
+    color: var(--col-ex-text);
 
     .ProseMirror {
-      min-height: 1em;
-      width: 95%;
-      background-color: #fff;
-      color: #000;
+      min-height: 1.4em;
+      padding: 0;
       border: none;
       outline: none;
-      padding-right: 5px;
-      padding-left: 5px;
-      padding-top: 2.5px;
+      background-color: transparent;
+      color: var(--col-ex-text);
+      font-size: 0.875em;
 
       h1, h2, h3, h4, h5, h6, li, ul, ol {
-        color: #000 !important;
+        color: var(--col-ex-text);
       }
 
       p {
-        margin-top: 0.25em;
-        margin-bottom: 0.25em;
+        margin-top: 0.15em;
+        margin-bottom: 0.15em;
       }
 
       > * + * {
-        margin-top: 0.25em;
-        margin-bottom: 0.25em;
+        margin-top: 0.15em;
+        margin-bottom: 0.15em;
       }
 
       code {
-        background-color: rgba(#616161, 0.1);
-        color: #616161;
+        background-color: color-mix(in srgb, var(--col-ex-text) 10%, transparent);
+        color: var(--col-ex-text);
+      }
+
+      p.is-editor-empty:first-child::before {
+        float: left;
+        height: 0;
+        color: var(--col-ex-muted);
+        content: attr(data-placeholder);
+        pointer-events: none;
       }
     }
+
+    &:focus-within {
+      border-color: var(--col-ex-primary);
+      box-shadow: var(--col-ex-focus);
+    }
+  }
+
+  &-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   &-draw-container {
