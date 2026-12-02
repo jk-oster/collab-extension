@@ -3,7 +3,10 @@ import { launchExtension } from './helpers';
 
 const FIXTURE_HTML = `<!doctype html>
 <html lang="en">
-  <head><title>Smoke fixture</title></head>
+  <head>
+    <title>Smoke fixture</title>
+    <style>html { font-size: 10px; }</style>
+  </head>
   <body>
     <input id="keep" value="keep" />
     <div id="editable" contenteditable="true">edit me</div>
@@ -52,6 +55,10 @@ test('content UI mounts in an open shadow root without touching page content', a
 
     await expect(page.locator('.col-ex-sidebar')).toBeVisible();
     await expect(page.locator('.col-ex-btn').first()).toBeVisible();
+    expect(
+      await page.locator('.col-ex-btn').first().evaluate((element) => getComputedStyle(element).fontSize),
+      'The shadow UI must keep its own scale on a 10px host root',
+    ).toBe('16px');
 
     await expect(page.locator('#keep')).toHaveValue('keep');
     await expect(page.locator('#editable')).toHaveText('edit me');

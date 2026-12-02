@@ -60,6 +60,9 @@ importers:
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
       sass:
         specifier: ^1.108.2
         version: 1.108.2

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import type { Plugin } from 'postcss';
 import vue from '@vitejs/plugin-vue';
 import webExtension, { readJsonFile } from 'vite-plugin-web-extension';
 
@@ -10,6 +11,20 @@ const target = process.env.TARGET === 'firefox' ? 'firefox' : 'chrome';
 
 const chromiumBinary =
   process.env.CHROME_BINARY ?? (existsSync('/usr/bin/chromium-browser') ? '/usr/bin/chromium-browser' : undefined);
+
+// Shadow DOM inherits the host root font size; rem→em keeps the UI scale, with :host as the 16px base.
+const REM_REGEX = /(\d*\.?\d+\s?)rem\b/gi;
+const remToEm: Plugin = {
+  postcssPlugin: 'rem-to-em',
+  Declaration(decl) {
+    decl.value = decl.value.replace(REM_REGEX, '$1em');
+  },
+  AtRule: {
+    media(atRule) {
+      atRule.params = atRule.params.replace(REM_REGEX, '$1em');
+    },
+  },
+};
 
 function generateManifest() {
   const manifest = readJsonFile('src/manifest.json');
@@ -31,6 +46,11 @@ export default defineConfig({
   build: {
     outDir: `dist/${target}`,
     emptyOutDir: true,
+  },
+  css: {
+    postcss: {
+      plugins: [remToEm],
+    },
   },
   plugins: [
     vue(),

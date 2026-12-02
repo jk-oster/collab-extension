@@ -37,7 +37,7 @@ Toolchain constraints:
 - Add a persisted setting in `PersistedSettings` (`src/types.ts`), the defaults + coercion/pick helpers (`src/config.ts`), and consume it from `src/store.ts`. Runtime-only state is not persisted.
 - Commands go through `createProxyService`/`registerService` (`@webext-core/proxy-service` 3.x); background snapshots are pushed with `sendMessage('session:*', data, tabId)`. Popup page actions are `ui:*` messages to the active tab.
 - Coordinates are normalized `0..1`: x / `innerWidth`, y / `getWindowTotalHeight()`. Never store pixels. Shapes/cursors filter by exact `window.location.href`.
-- Keep all in-page selectors in `content.scss` under `.col-ex-`; the overlay host is `position:absolute` at the document origin and shapes teleport inside the shadow root.
+- Keep all in-page selectors in `content.scss` under `.col-ex-`; the overlay host is `position:absolute` at the document origin and shapes teleport inside the shadow root. `:host` sets a 16px base and the build converts rem to em, so host root font sizes do not shrink the UI.
 - Do not reintroduce `service.js`, `sendToRuntime`, `addExtensionMessageListener`, Options API components, `vue-icomoon`, or `console.log`.
 - Chat HTML is sanitized with DOMPurify and linkified by DOM construction; never pass remote HTML to `v-html` directly.
 - Tests use Playwright's bundled Chromium (`channel: "chromium"`), headless, with the extension path under `/home`. Snap Chromium cannot read `/tmp`.

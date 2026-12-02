@@ -63,7 +63,7 @@ Cursors, shapes, and the follow target are filtered by exact `window.location.hr
 
 ## UI and styling
 
-The content UI mounts into `createIsolatedElement({ name: "collab-extension-ui", mode: "open", css: { textContent: contentCss } })`, with `contentCss` imported as `@/style/content.scss?inline`. The plugin therefore emits no `content_scripts[].css` and nothing leaks into host pages. Keep all in-page rules in that SCSS file under the `.col-ex-` prefix; `:host` owns the overlay positioning and `pointer-events`.
+The content UI mounts into `createIsolatedElement({ name: "collab-extension-ui", mode: "open", css: { textContent: contentCss } })`, with `contentCss` imported as `@/style/content.scss?inline`. The plugin therefore emits no `content_scripts[].css` and nothing leaks into host pages. Keep all in-page rules in that SCSS file under the `.col-ex-` prefix; `:host` owns the overlay positioning, `pointer-events`, and a 16px font base. Rem values are converted to em at build time so a host page's root font size cannot shrink the UI.
 
 Icons are rendered by `Icon.vue` from `src/assets/selection.json`; `vue-icomoon` is gone. Components use `<script setup lang="ts">` only.
 
