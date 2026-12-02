@@ -11,7 +11,7 @@ touches: [src/components/Messages.vue, src/lib/messages.ts]
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

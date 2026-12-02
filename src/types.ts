@@ -27,6 +27,8 @@ export interface Shape {
   height: number;
   date: number;
   color: string;
+  /** HTML from the Tiptap editor; the document is written on blur/Alt+Enter. */
+  text?: string;
 }
 
 /** A message document at `sessions/{sessionId}/messages/{messageId}`. */

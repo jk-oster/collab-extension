@@ -11,7 +11,7 @@ touches: [src/components/Shapes.vue, src/lib/shapes.ts, src/types.ts]
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

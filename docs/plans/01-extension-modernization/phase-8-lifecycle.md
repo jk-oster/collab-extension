@@ -6,7 +6,7 @@ tags: [plan, phase, session, selection, lifecycle]
 timestamp: 2026-12-02T18:47:40+01:00
 id: 8
 depends_on: [3, 5, 6, 7]
-touches: [src/components/App.vue, src/session.ts, src/lib/selection.ts, src/lib/session-actions.ts, src/composables/, src/background.ts, src/background-services/session-service.ts, src/service.js]
+touches: [src/components/App.vue, src/components/UserScrollFollow.vue, src/components/Popup.vue, src/session.ts, src/lib/selection.ts, src/lib/session-actions.ts, src/composables/, src/background.ts, src/background-services/session-service.ts, src/service.js]
 ---
 
 [← Overview](overview.md)

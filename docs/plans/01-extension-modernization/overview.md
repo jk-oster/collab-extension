@@ -74,8 +74,8 @@ Risks and mitigations in this plan:
 - [Phase 3: Background session service and typed messaging](phase-3-background-service.md) — done
 - [Phase 4: Shadow-DOM mount and CSS isolation](phase-4-shadow-dom.md) — done
 - [Phase 5: Shell and primitive components](phase-5-components.md) — done
-- [Phase 6: Shapes and Tiptap editor](phase-6-shapes.md) — open
-- [Phase 7: Messages and HTML sanitization](phase-7-messages.md) — open
+- [Phase 6: Shapes and Tiptap editor](phase-6-shapes.md) — done
+- [Phase 7: Messages and HTML sanitization](phase-7-messages.md) — done
 - [Phase 8: Session, selection and follow lifecycle](phase-8-lifecycle.md) — open
 - [Phase 9: Playwright smoke suite](phase-9-e2e.md) — open
 - [Phase 10: Testing and verification](phase-10-testing.md) — open
