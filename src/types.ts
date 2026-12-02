@@ -71,4 +71,5 @@ export interface ExtensionConfig extends PersistedSettings {
   userToFollow: string;
   connectionState: ConnectionState;
   lastError: string;
+  showToolbar: boolean;
 }

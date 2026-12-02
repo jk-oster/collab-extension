@@ -51,6 +51,7 @@ export const DEFAULT_EXTENSION_CONFIG: ExtensionConfig = {
   userToFollow: "",
   connectionState: "idle",
   lastError: "",
+  showToolbar: true,
 };
 
 /** Fresh store seed: defaults with new arrays so no two stores share one array. */
@@ -67,6 +68,7 @@ export function createDefaultExtensionConfig(): ExtensionConfig {
     userToFollow: "",
     connectionState: "idle",
     lastError: "",
+    showToolbar: true,
   };
 }
 

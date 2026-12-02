@@ -1,5 +1,5 @@
 <template>
-    <teleport :to="overlayTarget">
+    <teleport v-if="store.showToolbar" :to="overlayTarget">
         <div class="col-ex-annotation-toolbar" role="toolbar" aria-label="Annotation tools">
             <button
                 :class="['col-ex-tool', { 'is-active': activeTool === 'select' }]"

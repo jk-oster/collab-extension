@@ -100,6 +100,12 @@
             </section>
 
             <section v-else-if="activeTab === 'notes'" class="col-ex-tab-panel" role="tabpanel">
+                <div class="col-ex-notes-toolbar">
+                    <span>Annotation tools</span>
+                    <button class="col-ex-btn" :aria-pressed="store.showToolbar" @click="toggleToolbar">
+                        {{ store.showToolbar ? "Hide palette" : "Show palette" }}
+                    </button>
+                </div>
                 <notes-list></notes-list>
             </section>
 
@@ -203,6 +209,10 @@ function toggleOffCanvas(): void {
 function saveTogglePosition({ left, top }: { left: number; top: number }): void {
     store.menuLeft = left;
     store.menuTop = top;
+}
+
+function toggleToolbar(): void {
+    store.showToolbar = !store.showToolbar;
 }
 
 function stopFollowing(): void {
