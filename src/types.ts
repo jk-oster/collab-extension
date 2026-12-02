@@ -52,6 +52,8 @@ export interface PersistedSettings {
   showOffCanvas: boolean;
   color: string;
   showShapes: boolean;
+  menuLeft: number;
+  menuTop: number;
 }
 
 /** The reactive store: persisted settings plus session/runtime data that is never persisted. */

@@ -1,5 +1,12 @@
 <template>
-    <draggable v-if="!store.showOffCanvas" position-type="fixed" additional-class="col-ex-drag-menu">
+    <draggable
+        v-if="!store.showOffCanvas"
+        position-type="fixed"
+        additional-class="col-ex-drag-menu"
+        :initial-left="store.menuLeft >= 0 ? store.menuLeft : undefined"
+        :initial-top="store.menuTop >= 0 ? store.menuTop : undefined"
+        @dragging="saveTogglePosition"
+    >
         <button class="col-ex-btn col-ex-btn-primary" @click="toggleOffCanvas">
             <icon name="users"></icon>
             Open Collab
@@ -144,6 +151,11 @@ function documentHeight(): number {
 
 function toggleOffCanvas(): void {
     store.showOffCanvas = !store.showOffCanvas;
+}
+
+function saveTogglePosition({ left, top }: { left: number; top: number }): void {
+    store.menuLeft = left;
+    store.menuTop = top;
 }
 
 function registerMessageHandlers(): void {

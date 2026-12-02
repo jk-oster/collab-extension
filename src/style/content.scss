@@ -58,9 +58,9 @@
 
 .col-ex {
   &-drag-menu {
-    background-color: #22222222;
-    border-radius: 5px;
-    padding: 5px;
+    padding: 0;
+    border-radius: var(--col-ex-radius-sm);
+    box-shadow: var(--col-ex-shadow);
   }
 
   &-btn {
@@ -629,6 +629,7 @@
     cursor: move;
     z-index: 9999;
     pointer-events: auto;
+    touch-action: none;
   }
 
   // Rendered by both Draggable and Shapes; identical declarations.
