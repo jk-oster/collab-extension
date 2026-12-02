@@ -50,7 +50,7 @@
   "{{firefox}}.browser_specific_settings": {
     "gecko": {
       "id": "collab-extension@jk-oster.dev",
-      "strict_min_version": "109.0"
+      "strict_min_version": "115.0"
     }
   },
   "permissions": [

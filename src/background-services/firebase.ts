@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { FIREBASE_CONFIG } from "@/firebase-config";
 import {
   collection,
   deleteDoc,
@@ -9,19 +10,6 @@ import {
   type DocumentData,
   type Firestore,
 } from "firebase/firestore";
-
-/**
- * The shared, unauthenticated Firebase project the prototype has always used.
- * Kept in sync with the Firestore layout `sessions/{id}/{users|shapes|messages}`.
- */
-const FIREBASE_CONFIG = {
-  apiKey: "[REDACTED-SECRET-c434399a]",
-  authDomain: "collab-extension.firebaseapp.com",
-  projectId: "collab-extension",
-  storageBucket: "collab-extension.appspot.com",
-  messagingSenderId: "673987011087",
-  appId: "1:673987011087:web:1ed01d5729bc5cd4ab397a",
-} as const;
 
 /** The single Firestore client owned by the background service worker. */
 const db: Firestore = getFirestore(initializeApp(FIREBASE_CONFIG));

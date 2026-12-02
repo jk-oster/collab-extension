@@ -32,25 +32,29 @@ export function setName(): void {
 }
 
 export async function createSession(): Promise<void> {
-  const sessionId = await createSessionInSession();
-
   try {
-    await copyToClipboard(sessionId);
+    const sessionId = await createSessionInSession();
+
+    try {
+      await copyToClipboard(sessionId);
+    } catch (error) {
+      console.error("[session-actions] Failed to copy the session id", error);
+    }
+
+    alert(
+      "Session created. The Session ID has been copied to your ClipBoard! " +
+        "You can share this id with your friends: " +
+        sessionId,
+    );
+
+    if (!store.name) {
+      setName();
+    }
+
+    await startSession();
   } catch (error) {
-    console.error("[session-actions] Failed to copy the session id", error);
+    reportSessionError("create", error);
   }
-
-  alert(
-    "Session created. The Session ID has been copied to your ClipBoard! " +
-      "You can share this id with your friends: " +
-      sessionId,
-  );
-
-  if (!store.name) {
-    setName();
-  }
-
-  await startSession();
 }
 
 /** Prompt for a session id; an empty or cancelled prompt never reaches storage. */
@@ -63,13 +67,22 @@ export async function joinSession(): Promise<void> {
 
   if (!sessionId) return;
 
-  await joinSessionInSession(sessionId);
+  try {
+    await joinSessionInSession(sessionId);
+  } catch (error) {
+    reportSessionError("join", error);
+  }
 }
 
 /** Join the session already stored for this profile. */
 export async function startSession(): Promise<void> {
-  if (store.sessionId) {
+  if (!store.sessionId) return;
+
+  try {
     await joinSessionInSession(store.sessionId);
+  } catch (error) {
+    // Auto-rejoin on page load must not pop an alert on every page.
+    console.error("[session-actions] Failed to rejoin the stored session", error);
   }
 }
 
@@ -96,4 +109,10 @@ function resetSessionState(): void {
   store.userToFollow = "";
   store.selectedText = "";
   clearSelectionHighlights();
+}
+
+function reportSessionError(action: string, error: unknown): void {
+  console.error(`[session-actions] Failed to ${action} the session`, error);
+  const message = error instanceof Error ? error.message : String(error);
+  alert(`Could not ${action} the session: ${message}`);
 }
