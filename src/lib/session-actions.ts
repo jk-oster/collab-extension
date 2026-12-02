@@ -129,6 +129,7 @@ function resetSessionState(): void {
   store.shapes = [];
   store.messages = [];
   store.userToFollow = "";
+  store.followPaused = false;
   store.selectedText = "";
   store.connectionState = "idle";
   store.lastError = "";

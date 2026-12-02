@@ -134,7 +134,14 @@
     </aside>
 
     <div v-if="followedUser" class="col-ex-follow-banner" role="status" aria-live="polite">
-        <span>Following {{ followedUser.name || "Anonymous" }}</span>
+        <span>
+            {{
+                store.followPaused
+                    ? `Follow paused · ${followedUser.name || "Anonymous"}`
+                    : `Following ${followedUser.name || "Anonymous"}`
+            }}
+        </span>
+        <button v-if="store.followPaused" class="col-ex-btn" @click="resumeFollowing">Resume</button>
         <button class="col-ex-btn" @click="stopFollowing">Stop</button>
     </div>
 
@@ -215,8 +222,13 @@ function toggleToolbar(): void {
     store.showToolbar = !store.showToolbar;
 }
 
+function resumeFollowing(): void {
+    store.followPaused = false;
+}
+
 function stopFollowing(): void {
     store.userToFollow = "";
+    store.followPaused = false;
 }
 
 function setTab(tab: PanelTab): void {

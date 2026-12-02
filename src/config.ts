@@ -51,6 +51,8 @@ export const DEFAULT_EXTENSION_CONFIG: ExtensionConfig = {
   messages: [],
   shapes: [],
   userToFollow: "",
+  scrollY: 0,
+  followPaused: false,
   connectionState: "idle",
   lastError: "",
 };
@@ -67,6 +69,8 @@ export function createDefaultExtensionConfig(): ExtensionConfig {
     messages: [],
     shapes: [],
     userToFollow: "",
+    scrollY: 0,
+    followPaused: false,
     connectionState: "idle",
     lastError: "",
   };

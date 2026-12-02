@@ -117,6 +117,7 @@ function currentUser(): RemoteUser {
     url: store.url,
     mouseX: store.mouseX,
     mouseY: store.mouseY,
+    scrollY: store.scrollY,
     selectedText: store.selectedText,
     color: store.color,
   };

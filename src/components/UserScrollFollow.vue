@@ -93,6 +93,8 @@ withDefaults(
 );
 
 function toggleFollow(user: RemoteUser): void {
-    store.userToFollow = store.userToFollow === user.id ? "" : user.id;
+    const following = store.userToFollow === user.id;
+    store.userToFollow = following ? "" : user.id;
+    store.followPaused = false;
 }
 </script>

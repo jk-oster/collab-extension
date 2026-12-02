@@ -1,5 +1,5 @@
 import { watch, type WatchStopHandle } from "vue";
-import { normalizePoint, type PixelPoint } from "@/lib/coordinates";
+import { getWindowTotalHeight, normalizePoint, type PixelPoint } from "@/lib/coordinates";
 import { getSelectionText, highlightUsersSelections, clearSelectionHighlights } from "@/lib/selection";
 import { onUrlChange } from "@/lib/url";
 import { store } from "@/store";
@@ -65,13 +65,20 @@ export function useSelectionSync(): SelectionSync {
     store.url = window.location.href;
   }
 
+  function updateScrollPosition(): void {
+    const scrollableHeight = Math.max(1, getWindowTotalHeight() - window.innerHeight);
+    store.scrollY = window.scrollY / scrollableHeight;
+  }
+
   function handleScroll(): void {
     // Page coordinates move with the document even when the mouse does not.
     if (store.positionType === "page") refreshFromLastPoint();
+    updateScrollPosition();
   }
 
   function handleResize(): void {
     refreshFromLastPoint();
+    updateScrollPosition();
   }
 
   function handleMouseUp(): void {
@@ -84,6 +91,7 @@ export function useSelectionSync(): SelectionSync {
     started = true;
 
     store.url = window.location.href;
+    updateScrollPosition();
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
     window.addEventListener("scroll", handleScroll, { passive: true });

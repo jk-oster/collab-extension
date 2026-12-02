@@ -15,6 +15,7 @@ export interface RemoteUser {
   url: string;
   mouseX: number;
   mouseY: number;
+  scrollY?: number;
   selectedText: string;
   color: string;
 }
@@ -70,6 +71,8 @@ export interface ExtensionConfig extends PersistedSettings {
   messages: Message[];
   shapes: Shape[];
   userToFollow: string;
+  scrollY: number;
+  followPaused: boolean;
   connectionState: ConnectionState;
   lastError: string;
 }
