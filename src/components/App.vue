@@ -80,7 +80,7 @@
             <summary>Details</summary>
             <dl>
                 <dt>User</dt>
-                <dd>{{ store.name || "Anonymous" }} · <code>{{ store.userId }}</code></dd>
+                <dd>{{ store.name || "Anonymous" }}</dd>
                 <dt>Sync</dt>
                 <dd>{{ store.syncOn ? "on" : "off" }} · every {{ store.updateInterval }} ms</dd>
                 <dt>Cursor</dt>
@@ -132,8 +132,10 @@ const usersToDisplay = computed(() =>
 
 const statusText = computed(() => {
     if (!store.sessionId) return "Not in a session";
+
+    const name = store.name || "Anonymous";
     const count = store.users.length;
-    return count > 1 ? `In session · ${count} users` : "In session";
+    return count > 1 ? `In session as ${name} · ${count} users` : `In session as ${name}`;
 });
 
 const session = useSession();
