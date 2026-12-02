@@ -73,6 +73,33 @@ test('content UI mounts in an open shadow root without touching page content', a
   }
 });
 
+test('sidebar fits a narrow viewport without clipping', async () => {
+  const { context } = await launchExtension();
+
+  try {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.route('https://example.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: FIXTURE_HTML }),
+    );
+    await page.goto('https://example.com/narrow');
+
+    await page.getByRole('button', { name: 'Open Collab' }).click();
+    const sidebar = page.getByRole('complementary', {
+      name: 'Collaborative browsing sidebar',
+    });
+    await expect(sidebar).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = await sidebar.boundingBox();
+        return box ? Math.round(box.x + box.width) : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(360);
+  } finally {
+    await context.close();
+  }
+});
+
 test('popup shows the settings controls', async () => {
   const { context, extensionId, popupPath } = await launchExtension();
 

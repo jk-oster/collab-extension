@@ -163,7 +163,7 @@ body {
 .col-ex-field input[type="number"],
 .col-ex-field select {
     width: 100%;
-    min-height: 2.5em;
+    min-height: 44px;
     padding: 0.4em 0.6em;
     border: 1px solid var(--col-ex-border);
     border-radius: var(--col-ex-radius-sm);
@@ -205,7 +205,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.4em;
-    min-height: 2.75em;
+    min-height: 44px;
     margin: 0;
     padding: 0.45em 0.8em;
     border: 1px solid var(--col-ex-border);
@@ -263,4 +263,15 @@ body {
 
 .col-ex-btn-danger:hover {
     background-color: color-mix(in srgb, var(--col-ex-danger) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
