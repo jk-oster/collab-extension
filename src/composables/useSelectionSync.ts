@@ -27,13 +27,51 @@ export function useSelectionSync(): SelectionSync {
   let stopUsersWatch: WatchStopHandle | null = null;
   let stopUrlWatch: (() => void) | null = null;
   let started = false;
+  let lastClientPoint: PixelPoint | null = null;
+  let lastScreenPoint: PixelPoint | null = null;
+
+  function applyPoint(point: PixelPoint): void {
+    const normalized = normalizePoint(point);
+    store.mouseX = normalized.x;
+    store.mouseY = normalized.y;
+  }
+
+  function pointForPositionType(): PixelPoint | null {
+    if (store.positionType === "page" && lastClientPoint) {
+      return {
+        x: lastClientPoint.x + window.scrollX,
+        y: lastClientPoint.y + window.scrollY,
+      };
+    }
+
+    if (store.positionType === "screen") return lastScreenPoint;
+    return lastClientPoint;
+  }
+
+  function refreshFromLastPoint(): void {
+    const point = pointForPositionType();
+    if (!point) return;
+
+    applyPoint(point);
+  }
 
   function handleMouseMove(event: MouseEvent): void {
-    const normalized = normalizePoint(getEventPoint(event, store.positionType));
+    lastClientPoint = { x: event.clientX, y: event.clientY };
+    lastScreenPoint = { x: event.screenX, y: event.screenY };
 
+    const normalized = normalizePoint(getEventPoint(event, store.positionType));
     store.mouseX = normalized.x;
     store.mouseY = normalized.y;
     store.url = window.location.href;
+  }
+
+  function handleScroll(): void {
+    // Page coordinates move with the document even when the mouse does not.
+    if (store.positionType === "page") refreshFromLastPoint();
+  }
+
+  function handleResize(): void {
+    refreshFromLastPoint();
   }
 
   function handleMouseUp(): void {
@@ -48,6 +86,8 @@ export function useSelectionSync(): SelectionSync {
     store.url = window.location.href;
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize);
 
     stopUrlWatch = onUrlChange((url) => {
       store.url = url;
@@ -67,6 +107,8 @@ export function useSelectionSync(): SelectionSync {
 
     window.removeEventListener("mousemove", handleMouseMove);
     window.removeEventListener("mouseup", handleMouseUp);
+    window.removeEventListener("scroll", handleScroll);
+    window.removeEventListener("resize", handleResize);
 
     stopUrlWatch?.();
     stopUrlWatch = null;
