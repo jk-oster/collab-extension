@@ -58,6 +58,9 @@ test('content UI mounts in an open shadow root without touching page content', a
     expect(
       await page.locator('.col-ex-btn').first().evaluate((element) => getComputedStyle(element).fontSize),
       'The shadow UI must keep its own scale on a 10px host root',
+    ).toBe('14px');
+    expect(
+      await page.locator('collab-extension-ui').evaluate((element) => getComputedStyle(element).fontSize),
     ).toBe('16px');
 
     await expect(page.locator('#keep')).toHaveValue('keep');
