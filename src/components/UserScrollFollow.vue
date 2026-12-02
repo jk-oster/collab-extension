@@ -2,9 +2,9 @@
     <div class="col-ex-scroll-to-container">
         <div v-if="users.length === 0" :style="{ display: 'flex', 'justify-content': 'space-between' }">
             <span>Invite other users to join you!</span>
-            <button class="col-ex-btn" @click="copySessionId()">
+            <button class="col-ex-btn" @click="copyInvite">
                 <icon name="paste"></icon>
-                Copy Session ID
+                {{ inviteCopied ? "Copied" : "Copy invite" }}
             </button>
         </div>
         <template v-for="user in users" :key="user.id">
@@ -70,10 +70,17 @@
 import Icon from "@/components/Icon.vue";
 import { readableTextColor } from "@/lib/color";
 import { scrollToUser } from "@/lib/scroll";
-import { copySessionId } from "@/lib/session-actions";
+import { copyInviteLink } from "@/lib/session-actions";
 import { store } from "@/store";
 import { getDisplayName, getInitials, isUserOnCurrentPage } from "@/lib/users";
+import { ref } from "vue";
 import type { RemoteUser } from "@/types";
+
+const inviteCopied = ref(false);
+
+async function copyInvite(): Promise<void> {
+    inviteCopied.value = await copyInviteLink();
+}
 
 withDefaults(
     defineProps<{

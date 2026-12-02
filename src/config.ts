@@ -49,6 +49,8 @@ export const DEFAULT_EXTENSION_CONFIG: ExtensionConfig = {
   messages: [],
   shapes: [],
   userToFollow: "",
+  connectionState: "idle",
+  lastError: "",
 };
 
 /** Fresh store seed: defaults with new arrays so no two stores share one array. */
@@ -63,6 +65,8 @@ export function createDefaultExtensionConfig(): ExtensionConfig {
     messages: [],
     shapes: [],
     userToFollow: "",
+    connectionState: "idle",
+    lastError: "",
   };
 }
 

@@ -2,6 +2,9 @@
 
 export type SessionId = string;
 
+/** Runtime connection state for the UI; never persisted. */
+export type ConnectionState = "idle" | "connecting" | "connected" | "error";
+
 /** Coordinate raw event space the extension can read from. */
 export type PositionType = "client" | "page" | "screen";
 
@@ -66,4 +69,6 @@ export interface ExtensionConfig extends PersistedSettings {
   messages: Message[];
   shapes: Shape[];
   userToFollow: string;
+  connectionState: ConnectionState;
+  lastError: string;
 }

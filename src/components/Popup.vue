@@ -14,10 +14,13 @@
             <h2 class="col-ex-section-title">Session</h2>
 
             <div v-if="store.sessionId" class="col-ex-session-card">
-                <code class="col-ex-session-id" :title="store.sessionId">{{ store.sessionId }}</code>
+                <div>
+                    <strong>Session active</strong>
+                    <p class="col-ex-muted">Invite people to this page.</p>
+                </div>
                 <button class="col-ex-btn" @click="copySessionId">
                     <icon name="paste"></icon>
-                    Copy
+                    Copy invite
                 </button>
             </div>
 
@@ -35,7 +38,7 @@
             <div v-if="store.sessionId" class="col-ex-row" style="margin-top: 0.5em">
                 <button class="col-ex-btn" @click="setName">
                     <icon name="pencil"></icon>
-                    Set name
+                    Edit profile
                 </button>
                 <button class="col-ex-btn col-ex-btn-danger" @click="deleteCurrentSession">
                     <icon name="bin"></icon>
@@ -111,7 +114,7 @@
             </p>
             <button class="col-ex-btn" style="width: 100%" @click="setName">
                 <icon name="pencil"></icon>
-                Set display name
+                Edit profile
             </button>
         </section>
 
