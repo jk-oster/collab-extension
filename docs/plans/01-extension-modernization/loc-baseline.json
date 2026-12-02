@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "rulesVersion": 1,
+    "commit": "edb0740",
+    "ref": "HEAD",
+    "date": "2026-12-02",
+    "areas": [
+      "src"
+    ]
+  },
+  "groups": {
+    "all": {
+      "source": {
+        "files": 25,
+        "lines": 4106,
+        "code": 3242,
+        "wordsAll": 10837,
+        "wordsCode": 7975
+      },
+      "tests": {
+        "files": 0,
+        "lines": 0,
+        "code": 0,
+        "wordsAll": 0,
+        "wordsCode": 0
+      }
+    },
+    "scraper": {
+      "source": {
+        "files": 3,
+        "lines": 277,
+        "code": 198,
+        "wordsAll": 784,
+        "wordsCode": 554
+      },
+      "tests": {
+        "files": 0,
+        "lines": 0,
+        "code": 0,
+        "wordsAll": 0,
+        "wordsCode": 0
+      }
+    },
+    "src": {
+      "source": {
+        "files": 21,
+        "lines": 3777,
+        "code": 2999,
+        "wordsAll": 9927,
+        "wordsCode": 7306
+      },
+      "tests": {
+        "files": 0,
+        "lines": 0,
+        "code": 0,
+        "wordsAll": 0,
+        "wordsCode": 0
+      }
+    },
+    "area:src": {
+      "source": {
+        "files": 21,
+        "lines": 3777,
+        "code": 2999,
+        "wordsAll": 9927,
+        "wordsCode": 7306
+      },
+      "tests": {
+        "files": 0,
+        "lines": 0,
+        "code": 0,
+        "wordsAll": 0,
+        "wordsCode": 0
+      }
+    },
+    "(root)": {
+      "source": {
+        "files": 1,
+        "lines": 52,
+        "code": 45,
+        "wordsAll": 126,
+        "wordsCode": 115
+      },
+      "tests": {
+        "files": 0,
+        "lines": 0,
+        "code": 0,
+        "wordsAll": 0,
+        "wordsCode": 0
+      }
+    }
+  }
+}

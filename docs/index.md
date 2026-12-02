@@ -1,0 +1,15 @@
+# Documentation
+
+* [Extension modernization — Vite 8, TypeScript, reference architecture](/plans/01-extension-modernization/overview.md) - Migrate the prototype from dead Vite 2 tooling to a modern dual-target TypeScript extension with typed background services and shadow-DOM isolation.
+* [Phase 1 — Toolchain and dual-target build](/plans/01-extension-modernization/phase-1-toolchain.md) - Replace the dead Vite 2 stack with Vite 8 and vite-plugin-web-extension, producing Chrome MV3 and Firefox MV2 builds of the existing app.
+* [Phase 2 — TypeScript foundation, storage and store](/plans/01-extension-modernization/phase-2-foundation.md) - Add strict TypeScript, typed domain models, defaults/migration, and a single reactive store synced to chrome.storage.sync.
+* [Phase 3 — Background session service and typed messaging](/plans/01-extension-modernization/phase-3-background-service.md) - Move all Firestore access into one background service exposed by proxy-service, and push snapshots to subscribed tabs over typed messaging.
+* [Phase 4 — Shadow-DOM mount and CSS isolation](/plans/01-extension-modernization/phase-4-shadow-dom.md) - Mount the in-page UI into an isolated element so host-page styles and our own global CSS stop interfering.
+* [Phase 5 — Shell and primitive components](/plans/01-extension-modernization/phase-5-components.md) - Port the app shell, popup, icon renderer, editor and small UI primitives to typed Composition API components.
+* [Phase 6 — Shapes and Tiptap editor](/plans/01-extension-modernization/phase-6-shapes.md) - Port the drawing surface and text editor to the typed shadow overlay with clean listener lifecycle.
+* [Phase 7 — Messages and HTML sanitization](/plans/01-extension-modernization/phase-7-messages.md) - Port chat to typed components and render remote HTML through a sanitizer instead of raw v-html.
+* [Phase 8 — Session, selection and follow lifecycle](/plans/01-extension-modernization/phase-8-lifecycle.md) - Finish the content-side runtime: session join/leave, position sync, selection highlighting, follow scrolling and listener cleanup.
+* [Phase 9 — Playwright smoke suite](/plans/01-extension-modernization/phase-9-e2e.md) - Add a headless Playwright suite that validates both build outputs and loads the Chrome extension for a real runtime smoke test.
+* [Phase 10 — Testing and verification](/plans/01-extension-modernization/phase-10-testing.md) - Run the full migration gate, compare code size, and prove the acceptance criteria on the built extension.
+* [Phase 11 — Documentation and plan retirement](/plans/01-extension-modernization/phase-11-docs.md) - Fold the migration into a feature reference, rewrite README and AGENTS.md for the new toolchain, and remove the transient plan.
+* [Backend adapter — Firebase and PocketBase behind one seam](/plans/02-backend-adapter.md) - Move all sync I/O behind a session-scoped TypeScript backend adapter after the modernization lands, keep Firestore, and add a self-hosted PocketBase backend with SSE realtime and a service-worker keepalive.
