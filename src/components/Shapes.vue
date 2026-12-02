@@ -49,7 +49,7 @@
 
 <script>
 import {saveToExtStorageAnd, store} from "@/store";
-import {getRandId} from "@/firebase";
+import {getRandId} from "@/lib/id";
 import {getWindowTotalHeight, sendToRuntime} from "@/service";
 import Editor from "@/components/Editor.vue";
 import Icon from "@/components/Icon.vue";

@@ -11,7 +11,7 @@ touches: [src/content-scripts/main.js, src/content-scripts/main.ts, src/style/co
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 

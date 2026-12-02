@@ -14,9 +14,9 @@
     }
   ],
   "background": {
-    "{{chrome}}.service_worker": "src/background.js",
+    "{{chrome}}.service_worker": "src/background.ts",
     "{{firefox}}.scripts": [
-      "src/background.js"
+      "src/background.ts"
     ]
   },
   "icons": {

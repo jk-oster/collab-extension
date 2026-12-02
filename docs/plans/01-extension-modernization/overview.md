@@ -70,9 +70,9 @@ Risks and mitigations in this plan:
 ## Phase status
 
 - [Phase 1: Toolchain and dual-target build](phase-1-toolchain.md) — done
-- [Phase 2: TypeScript foundation, storage and store](phase-2-foundation.md) — open
+- [Phase 2: TypeScript foundation, storage and store](phase-2-foundation.md) — done
 - [Phase 3: Background session service and typed messaging](phase-3-background-service.md) — open
-- [Phase 4: Shadow-DOM mount and CSS isolation](phase-4-shadow-dom.md) — open
+- [Phase 4: Shadow-DOM mount and CSS isolation](phase-4-shadow-dom.md) — done
 - [Phase 5: Shell and primitive components](phase-5-components.md) — open
 - [Phase 6: Shapes and Tiptap editor](phase-6-shapes.md) — open
 - [Phase 7: Messages and HTML sanitization](phase-7-messages.md) — open

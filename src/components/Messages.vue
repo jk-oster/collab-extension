@@ -23,7 +23,7 @@
 
 <script>
 import {store} from "@/store";
-import {addMessageToSession, getRandId} from "@/firebase";
+import {getRandId} from "@/lib/id";
 import Editor from "@/components/Editor.vue";
 import {addExtensionMessageListener, sendToRuntime} from "@/service";
 

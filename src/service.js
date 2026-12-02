@@ -6,6 +6,17 @@ import {
 import {getRandId} from "@/lib/id";
 import {getWindowTotalHeight} from "@/lib/coordinates";
 import browser from "webextension-polyfill";
+import {
+    addMessage as addSessionMessage,
+    createSession as createSessionInSession,
+    deleteMessage as deleteSessionMessage,
+    deleteShape as deleteSessionShape,
+    initSessionListeners,
+    joinSession as joinSessionInSession,
+    leaveSession as leaveSessionInSession,
+    saveShape as saveSessionShape,
+    updatePosition as updateSessionPosition,
+} from "@/session";
 
 let interval = 0;
 
@@ -36,20 +47,10 @@ export async function initService() {
         store.url = window.location.href;
     });
 
-    // Initialize listener for updates of firebase user
-    addExtensionMessageListener("update-users", (users) => {
-        markSelectionsOfUsers();
-        store.users = users;
-    });
-
-    // Initialize listener for updates of firebase shapes
-    addExtensionMessageListener("update-shapes", (shapes) => {
-        store.shapes = shapes;
-    });
-
-    // Initialize listener for updates of firebase messages
-    addExtensionMessageListener("update-messages", (messages) => {
-        store.messages = messages;
+    // Realtime session snapshots pushed by the background service
+    initSessionListeners({
+        onUsers: markSelectionsOfUsers,
+        onMessages: () => dispatchExtensionMessage('update-messages'),
     });
 
     // Add listeners for extension messages from popup, options or background
@@ -58,18 +59,22 @@ export async function initService() {
     addExtensionMessageListener('create-session', createSession);
     addExtensionMessageListener('leave-session', deleteCurrentSession);
     addExtensionMessageListener('set-name', setName);
-    addExtensionMessageListener('copy-to-clipboard', (message) => {
+    addExtensionMessageListener('copy-to-clipboard', () => {
         // Set focus on the document again through alert before copying to enable copy to clipboard
         alert('Session ID copied to clipboard!');
-        copyToClipboard(store.sessionId)
+        copyToClipboard(store.sessionId).catch((error) => {
+            console.error('[service] Failed to copy the session id', error);
+        });
     });
 
-    // Synchronize position with firebase
+    // Synchronize position with the session service
     restartInterval();
 
     // If user is already in a session, join it again
     if (store.sessionId && store.userId && store.name) {
-        startSession();
+        startSession().catch((error) => {
+            console.error('[service] Failed to rejoin the stored session', error);
+        });
     }
 
     // Initialize follow service interval
@@ -180,71 +185,44 @@ export function restartInterval() {
     oldPosition = getNewPosition();
     // Check if position has changed
 
-    // Interval to not spam firebase with updates
+    // Interval to not spam the backend with updates
     interval = setInterval(() => {
         // If user is in a session and cursor position has changed update position
         if (store.sessionId && store.userId && store.name && changedPosition() && store.syncOn) {
-            // Sync cursor position with firebase
-
-            sendToRuntime({
-                action: 'update-position',
-                data: {
-                    position: {
-                        mouseX: store.mouseX,
-                        mouseY: store.mouseY,
-                        id: store.userId,
-                        name: store.name,
-                        url: store.url,
-                        selectedText: store.selectedText,
-                        color: store.color,
-                    },
-                    sessionId: store.sessionId,
-                    userId: store.userId
-                }
+            updateSessionPosition().catch((error) => {
+                console.error('[service] Failed to sync the cursor position', error);
             });
         }
     }, 500);
 }
 
-// Create new session in firebase and join it
-export function createSession() {
+// Create new session in the session service and join it
+export async function createSession() {
 
-    const sessionId = getRandId();
+    const sessionId = await createSessionInSession();
 
-    saveToExtStorageAnd(store, 'sessionId', sessionId);
-
-    const data = {
-        sessionId: sessionId,
-        user: {
-            id: store.userId,
-            name: store.name,
-            url: store.url,
-            mouseX: store.mouseX,
-            mouseY: store.mouseY,
-            selectedText: store.selectedText,
-            color: store.color,
-        }
+    try {
+        await copyToClipboard(sessionId);
+    } catch (error) {
+        console.error('[service] Failed to copy the session id', error);
     }
 
-    sendToRuntime({action: 'create-session', data}).then(() => {
-        copyToClipboard(sessionId);
-        alert('Session created. The Session ID has been copied to your ClipBoard! You can share this id with your friends: ' + sessionId);
+    alert('Session created. The Session ID has been copied to your ClipBoard! You can share this id with your friends: ' + sessionId);
 
-        if (!store.name) {
-            setName();
-        }
+    if (!store.name) {
+        setName();
+    }
 
-        startSession();
-    });
+    await startSession();
 
 }
 
-// Delete session in firebase, store, extension storage and leave it
-export function deleteCurrentSession() {
+// Delete the user from the session service, store, extension storage and leave it
+export async function deleteCurrentSession() {
     const currentSessionId = store.sessionId;
     saveToExtStorageAnd(store, 'sessionId', '');
 
-    sendToRuntime({action: 'leave-session', data: {sessionId: currentSessionId, userId: store.userId}});
+    await leaveSessionInSession(currentSessionId);
 }
 
 // Set name in store and extension storage
@@ -256,7 +234,7 @@ export function setName() {
 }
 
 // Give user the option to enter a session id and join it
-export function joinSession() {
+export async function joinSession() {
 
     // If no name is set, prompt user to set one
     if (!store.name) {
@@ -265,94 +243,123 @@ export function joinSession() {
 
     // Prompt user to enter session id
     const sessionId = prompt('Enter session id');
-    saveToExtStorageAnd(store, 'sessionId', sessionId);
+    if (!sessionId) return;
 
-    startSession();
+    await joinSessionInSession(sessionId);
+
 }
 
-// Add user to session in firebase
-export function startSession() {
+// Add user to session in the session service
+export async function startSession() {
     if (store.sessionId) {
-        const data = {
-            user: {
-                mouseX: store.mouseX,
-                mouseY: store.mouseY,
-                id: store.userId,
-                name: store.name,
-                selectedText: store.selectedText,
-                url: store.url,
-                color: store.color,
-            },
-            sessionId: store.sessionId,
-            userId: store.userId
-        }
+        await joinSessionInSession(store.sessionId);
+    }
+}
 
-        sendToRuntime({action: 'start-session', data: data});
+// Legacy action routing for components that still speak the {action, data} protocol.
+// Phase 5/7 replace these call sites with direct imports from "@/session".
+export async function sendToRuntime({action = '', data = null}) {
+    switch (action) {
+        case 'create-session':
+            return createSession();
+        case 'start-session':
+            return startSession();
+        case 'leave-session':
+            return deleteCurrentSession();
+        case 'update-position':
+            return updateSessionPosition(data?.position);
+        case 'add-shape':
+            return saveSessionShape(data?.shape);
+        case 'delete-shape':
+            return deleteSessionShape(data?.shapeId);
+        case 'add-message':
+            return addSessionMessage(data?.message);
+        case 'delete-message':
+            return deleteSessionMessage(data?.messageId);
+        default:
+            throw new Error(`Unsupported runtime action: ${action}`);
     }
 }
 
 // Extension Messaging Service
 
-// Send a message to the current content script
+// Legacy popup -> content-script bridge; Popup.vue is rewritten in phase 5.
 export async function sendToCurrentContentScript(message = {action: '', data: null}) {
     try {
-        browser.tabs.query({active: true, currentWindow: true}).then(async (tabs) => {
-            if (tabs.length > 0 && /^https?:\/\//.test(tabs[0].url)) {
-                return await browser.tabs.sendMessage(tabs[0].id, message);
-            }
-        });
+        const tabs = await browser.tabs.query({active: true, currentWindow: true});
+        const tabId = tabs[0]?.id;
+
+        if (tabId === undefined || !/^https?:\/\//.test(tabs[0]?.url ?? '')) return;
+
+        await browser.tabs.sendMessage(tabId, message);
     } catch (e) {
         console.error(e);
     }
 }
 
-// Send a message to the background service
-export async function sendToRuntime({action = '', data = null}, windowEvent = false) {
+// Legacy popup -> all content-scripts bridge; Popup.vue is rewritten in phase 5.
+export async function sendToAllContentScripts({action = '', data = null}, responseCallback = () => {
+}) {
     try {
+        const tabs = await browser.tabs.query({});
+        for (const tab of tabs) {
+            if (tab.id === undefined) continue;
+            await browser.tabs.sendMessage(tab.id, {action, data}).then(responseCallback);
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
 
-        if (windowEvent) {
-            dispatchExtensionMessage(action, data);
+// Add a listener for messages from the popup or for same-page window events
+const runtimeMessageCallbacks = new Map();
+let runtimeMessageBridgeRegistered = false;
+
+export function addExtensionMessageListener(action = 'update', callbackFn = () => {
+}) {
+    const callbacks = runtimeMessageCallbacks.get(action) ?? new Set();
+    runtimeMessageCallbacks.set(action, callbacks);
+    callbacks.add(callbackFn);
+    ensureRuntimeMessageBridge();
+
+    const windowHandler = (event) => {
+        runCallback(action, callbackFn, event.detail);
+    };
+    addEventListener(action, windowHandler);
+
+    return () => {
+        callbacks.delete(callbackFn);
+        removeEventListener(action, windowHandler);
+    };
+}
+
+function ensureRuntimeMessageBridge() {
+    if (runtimeMessageBridgeRegistered) return;
+    runtimeMessageBridgeRegistered = true;
+
+    browser.runtime.onMessage.addListener((message) => {
+        if (!message || typeof message !== 'object' || !('action' in message)) return undefined;
+
+        const callbacks = runtimeMessageCallbacks.get(message.action);
+        if (!callbacks) return undefined;
+
+        for (const callback of callbacks) {
+            runCallback(message.action, callback, message.data);
         }
 
-        return await browser.runtime.sendMessage({action, data});
-    } catch (e) {
-        console.error(e);
-    }
+        return undefined;
+    });
 }
 
-// Send a message to all content scripts
-export async function sendToAllContentScripts({action = '', data = null}, responseCallback = (result) => {
-}) {
-    try {
-        await browser.tabs.query({}).then(async (tabs) => {
-            for (const tab of tabs) {
-                await browser.tabs.sendMessage(tab.id, {action, data}).then(responseCallback);
-            }
+function runCallback(action, callbackFn, data) {
+    const result = callbackFn(data);
+    if (result instanceof Promise) {
+        result.catch((error) => {
+            console.error(`[service] "${action}" handler failed`, error);
         });
-    } catch (e) {
-        console.error(e);
-    }
-}
-
-// Add a listener for messages from the extension runtime
-export async function addExtensionMessageListener(action = 'update', callbackFn = (data) => {
-}) {
-    try {
-        browser.runtime.onMessage.addListener(async (message, sender) => {
-            if ('action' in message && message['action'] === action) {
-                callbackFn(message?.data ?? message);
-            }
-        });
-
-        addEventListener(action, (data) => {
-            callbackFn(data);
-        });
-    } catch (e) {
-        console.error(e);
     }
 }
 
 export function dispatchExtensionMessage(action = '', data = {}) {
-    const event = new CustomEvent(action, data);
-    window.dispatchEvent(event);
+    window.dispatchEvent(new CustomEvent(action, {detail: data}));
 }
