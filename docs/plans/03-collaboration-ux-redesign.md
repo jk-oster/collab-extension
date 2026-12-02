@@ -47,3 +47,13 @@ Out of scope: authentication, per-tab identity, native side panel migration, bac
 - Keep the shadow DOM and design tokens from the current pass.
 - No new backend or auth work.
 - All in-page UI stays inside the shadow root; no new global CSS.
+
+## Status
+
+- ✅ Guided session sheet, invite links and connection/error states.
+- ✅ Presence HUD with People / Notes / Chat tabs, counts and unread badge.
+- ✅ Annotation toolbar with select, draw, note, undo and visibility controls.
+- ✅ Translucent annotations with readable note surfaces and a notes list.
+- ✅ Off-screen participant pills and follow banner.
+- ✅ Chat activity lines, time stamps and composer polish.
+- ✅ Loading, offline and empty states.

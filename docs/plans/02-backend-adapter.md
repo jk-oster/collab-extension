@@ -36,7 +36,7 @@ Self-hosting is the point of the request: a PocketBase instance the author (or a
 
 Today that seam does not exist: one `src/firebase.js` hard-codes a Firebase config at import time and mixes SDK setup, generic Firestore helpers, session-domain operations and snapshot bookkeeping. Every context initializes its own app.
 
-**Prerequisite:** [Extension modernization](/plans/01-extension-modernization/overview.md) runs first. It already does the expensive part of this plan's groundwork, and this plan is written against its output, not against today's tree. It is **not** all-or-nothing — the requirement is per phase:
+**Prerequisite:** [Extension architecture](/features/extension-architecture.md) is the output this plan builds on. It already does the expensive part of this plan's groundwork, and this plan is written against that architecture, not against today's tree. It is **not** all-or-nothing — the requirement is per phase:
 
 | This plan's phase | Needs from modernization | Why |
 |---|---|---|
