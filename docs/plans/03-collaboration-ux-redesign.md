@@ -57,3 +57,10 @@ Out of scope: authentication, per-tab identity, native side panel migration, bac
 - ✅ Off-screen participant pills and follow banner.
 - ✅ Chat activity lines, time stamps and composer polish.
 - ✅ Loading, offline and empty states.
+
+## Verification
+
+- `pnpm check-types` clean.
+- `pnpm test:e2e` 11/11, including the guided-sheet and narrow-panel regressions.
+- Both targets build; live two-profile session used for the screenshots.
+- Screenshots: `/home/jo/Pictures/collab-extension-ux/final-ux-people.png`, `final-ux-notes.png`, `final-ux-chat.png`, `final-ux-popup.png`.
