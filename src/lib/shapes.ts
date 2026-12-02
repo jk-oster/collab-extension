@@ -7,6 +7,7 @@ import {
   type PixelPoint,
 } from "@/lib/coordinates";
 import { getRandId } from "@/lib/id";
+import { readableTextColor } from "@/lib/color";
 import { isSameUrl } from "@/lib/url";
 import type { Shape } from "@/types";
 
@@ -30,6 +31,9 @@ export interface ShapeOwner {
 /** Smallest shape a draw or resize can produce, as a ratio of the page size. */
 export const MIN_SHAPE_WIDTH = 0.01;
 export const MIN_SHAPE_HEIGHT = 0.003;
+
+/** A click without a real drag must not create a shape. */
+export const MIN_DRAW_PIXELS = 4;
 
 /** Normalize a page-space point exactly like the prototype: `x / innerWidth`, `y / documentHeight`. */
 export function normalizePagePoint(point: PixelPoint): NormalizedPoint {
@@ -82,6 +86,11 @@ export function rectFromPagePoints(start: PixelPoint, end: PixelPoint): ShapeRec
 }
 
 /** Build a new shape document from the drag that drew it. */
+export function isDrawTooSmall(start: PixelPoint, end: PixelPoint): boolean {
+  return Math.abs(end.x - start.x) < MIN_DRAW_PIXELS || Math.abs(end.y - start.y) < MIN_DRAW_PIXELS;
+}
+
+/** Build a new shape document from the drag that drew it. */
 export function createShapeFromPoints(start: PixelPoint, end: PixelPoint, owner: ShapeOwner): Shape {
   return {
     id: getRandId(),
@@ -129,6 +138,7 @@ export function shapeStyle(shape: Shape): CSSProperties {
     width: `${Math.round(shape.width * window.innerWidth)}px`,
     height: `${Math.round(shape.height * getWindowTotalHeight())}px`,
     backgroundColor: shape.color,
+    color: readableTextColor(shape.color),
   };
 }
 

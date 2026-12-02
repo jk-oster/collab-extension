@@ -522,8 +522,9 @@
   &-shape {
     cursor: move;
     position: absolute;
-    opacity: 0.80;
-    border-radius: 5px;
+    opacity: 0.9;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: var(--col-ex-radius-sm);
     z-index: 9990;
     overflow-y: scroll;
     -ms-overflow-style: none; /* Internet Explorer 10+ */
@@ -536,45 +537,60 @@
 
     .resizer {
       position: absolute;
-      width: 10px;
-      height: 10px;
-      background-color: #333;
-      border: 2px solid white;
-      border-radius: 100%;
-      opacity: 0.85;
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--col-ex-surface);
+      border-radius: 50%;
+      background-color: var(--col-ex-primary);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+      opacity: 0.95;
       cursor: pointer;
       z-index: 10000;
       visibility: hidden;
     }
 
     .resizer-right {
-      top: calc(50% - 5px);
-      right: -5px;
+      top: calc(50% - 8px);
+      right: -8px;
       cursor: e-resize;
     }
 
     .resizer-bottom {
-      bottom: -5px;
-      left: calc(50% - 5px);
+      bottom: -8px;
+      left: calc(50% - 8px);
       cursor: s-resize;
     }
 
     .resizer-both {
-      right: -5px;
-      bottom: -5px;
+      right: -8px;
+      bottom: -8px;
       cursor: se-resize;
     }
 
+    .resizer:focus-visible {
+      outline: 2px solid var(--col-ex-primary);
+      outline-offset: 2px;
+    }
+
     &:focus {
-      outline: 3px solid rgb(255, 12, 40);
-      //opacity: 0.3;
+      outline: 3px solid var(--col-ex-primary);
+      outline-offset: 2px;
     }
 
     &-info {
+      display: flex;
+      align-items: center;
+      gap: 0.15em;
+      padding: 0.2em;
+      border-radius: var(--col-ex-radius-sm) var(--col-ex-radius-sm) 0 0;
+      background-color: rgb(0 0 0 / 0.38);
       visibility: hidden;
     }
 
-    &:hover &-info, &:hover .resizer {
+    &:hover &-info,
+    &:focus-within &-info,
+    &:hover .resizer,
+    &:focus-within .resizer {
       visibility: visible;
     }
 
@@ -582,34 +598,43 @@
       cursor: text;
 
       &-label {
-        font-size: 8px;
-        color: #fff;
         display: inline-flex;
         align-items: center;
-        margin-left: 5px;
-        padding: 3px 6px;
-        background-color: transparent;
+        gap: 0.25em;
+        max-width: 12em;
+        margin-left: 0.2em;
+        padding: 0.2em 0.45em;
         border: none;
+        border-radius: 999px;
+        background-color: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 0.75em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
 
         span {
-          margin: 0 5px;
+          margin: 0;
           padding: 0;
         }
       }
 
       & > .ProseMirror {
+        margin: 0 0.75em !important;
+        padding: 0.15em 0.25em !important;
+        border-radius: var(--col-ex-radius-sm);
         background-color: transparent !important;
-        margin: 0 1em !important;
-        color: #fff !important;
-        padding: 0 5px !important;
+        color: inherit !important;
         font-weight: normal;
 
         h1, h2, h3, h4, h5, h6, li, ul, ol {
-          color: #fff !important;
+          color: inherit !important;
         }
 
-        &:hover {
-          outline: 2px solid #fff;
+        &:hover,
+        &:focus-visible {
+          outline: 2px solid currentColor;
         }
 
         p {

@@ -15,6 +15,8 @@
             :id="shape.id"
             :style="shapeStyle(shape)"
             class="col-ex-shape"
+            role="group"
+            :aria-label="'Shape by ' + (shape.user || 'Anonymous')"
             tabindex="0"
             @pointerdown="startDrag($event, shape)"
             @click="focusShape"
@@ -24,8 +26,11 @@
             @keydown.exact.alt.enter="saveShapeText(shape)"
         >
             <div class="col-ex-shape-info" data-shape-no-drag>
-                <span class="col-ex-shape-editor-label" :style="{ backgroundColor: shape.color }">
-                    {{ shape.user }}
+                <span
+                    class="col-ex-shape-editor-label col-ex-shape-owner"
+                    :style="{ backgroundColor: shape.color, color: readableTextColor(shape.color) }"
+                >
+                    {{ shape.user || "Anonymous" }}
                 </span>
                 <span>
                     <label
@@ -33,13 +38,13 @@
                         :for="'shape-editor-' + shape.id"
                         @click="focusEditor($event, 'shape-editor-' + shape.id)"
                     >
-                        <icon name="pencil" color="white" size="10px" />
+                        <icon name="pencil" :color="readableTextColor(shape.color)" size="12px" />
                         <span>Edit text</span>
                     </label>
                 </span>
                 <span>
                     <button class="col-ex-shape-editor-label" @click.stop="removeShape(shape)">
-                        <icon name="bin" color="white" size="10px" />
+                        <icon name="bin" :color="readableTextColor(shape.color)" size="12px" />
                         <span>Delete shape</span>
                     </button>
                 </span>
@@ -50,9 +55,30 @@
                 :editor-id="'shape-editor-' + shape.id"
                 v-model="shape.text"
             />
-            <div class="resizer resizer-right" @pointerdown.stop.prevent="startResize($event, shape, 'right')"></div>
-            <div class="resizer resizer-bottom" @pointerdown.stop.prevent="startResize($event, shape, 'bottom')"></div>
-            <div class="resizer resizer-both" @pointerdown.stop.prevent="startResize($event, shape, 'both')"></div>
+            <div
+                class="resizer resizer-right"
+                role="separator"
+                aria-label="Resize shape width"
+                tabindex="0"
+                @pointerdown.stop.prevent="startResize($event, shape, 'right')"
+                @keydown="handleResizeKey($event, shape, 'right')"
+            ></div>
+            <div
+                class="resizer resizer-bottom"
+                role="separator"
+                aria-label="Resize shape height"
+                tabindex="0"
+                @pointerdown.stop.prevent="startResize($event, shape, 'bottom')"
+                @keydown="handleResizeKey($event, shape, 'bottom')"
+            ></div>
+            <div
+                class="resizer resizer-both"
+                role="separator"
+                aria-label="Resize shape"
+                tabindex="0"
+                @pointerdown.stop.prevent="startResize($event, shape, 'both')"
+                @keydown="handleResizeKey($event, shape, 'both')"
+            ></div>
         </div>
     </teleport>
 
@@ -72,12 +98,14 @@ import { computed, inject, onUnmounted, ref } from "vue";
 import Editor from "@/components/Editor.vue";
 import Icon from "@/components/Icon.vue";
 import { OVERLAY_TARGET_KEY } from "@/content-scripts/overlay";
+import { readableTextColor } from "@/lib/color";
 import {
     applyDrag,
     applyResize,
     createShapeFromPoints,
     filterShapesForUrl,
     getShapeRect,
+    isDrawTooSmall,
     isSameRect,
     normalizeDelta,
     rectFromPagePoints,
@@ -184,6 +212,12 @@ function handleDrawEnd(event: PointerEvent): void {
 
     // A cancelled pointer has no meaningful coordinates; keep the last previewed rect.
     if (event.type === "pointerup") {
+        if (isDrawTooSmall(state.start, { x: event.pageX, y: event.pageY })) {
+            store.shapes = store.shapes.filter((shape) => shape.id !== state.shapeId);
+            stopDrawing();
+            return;
+        }
+
         updateShapeRect(state.shapeId, rectFromPagePoints(state.start, { x: event.pageX, y: event.pageY }));
     }
 
@@ -258,6 +292,8 @@ function detachDragListeners(): void {
 function startResize(event: PointerEvent, shape: Shape, direction: ResizeDirection): void {
     if (dragState.value || resizeState.value || event.button !== 0) return;
 
+    (event.currentTarget as HTMLElement).focus();
+
     resizeState.value = {
         shapeId: shape.id,
         startRect: getShapeRect(shape),
@@ -270,6 +306,25 @@ function startResize(event: PointerEvent, shape: Shape, direction: ResizeDirecti
     document.addEventListener("pointermove", moveResize);
     document.addEventListener("pointerup", endResize);
     document.addEventListener("pointercancel", endResize);
+}
+
+function handleResizeKey(event: KeyboardEvent, shape: Shape, direction: ResizeDirection): void {
+    const step = event.shiftKey ? 20 : 5;
+    let dx = 0;
+    let dy = 0;
+
+    if (event.key === "ArrowLeft") dx = -step;
+    if (event.key === "ArrowRight") dx = step;
+    if (event.key === "ArrowUp") dy = -step;
+    if (event.key === "ArrowDown") dy = step;
+    if (dx === 0 && dy === 0) return;
+
+    event.preventDefault();
+    updateShapeRect(
+        shape.id,
+        applyResize(getShapeRect(shape), direction, normalizeDelta({ x: dx, y: dy })),
+    );
+    persistShape(shape.id);
 }
 
 function moveResize(event: PointerEvent): void {
