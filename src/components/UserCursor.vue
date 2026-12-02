@@ -10,7 +10,7 @@
                 'is-near-bottom': isCursorNearBottom(user),
             },
         ]"
-        :style="getCursorStyle(user)"
+        :style="getCursorStyle(user, store.cursorSize)"
     >
         <svg
             xmlns="http://www.w3.org/2000/svg"

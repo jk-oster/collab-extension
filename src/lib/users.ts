@@ -1,5 +1,5 @@
 import type { CSSProperties } from "vue";
-import { denormalizePoint } from "@/lib/coordinates";
+import { denormalizePoint, getWindowTotalHeight } from "@/lib/coordinates";
 import { isSameUrl } from "@/lib/url";
 import type { RemoteUser } from "@/types";
 
@@ -17,13 +17,16 @@ export function isUserOnCurrentPage(user: RemoteUser, currentUrl = window.locati
   return isSameUrl(user.url, currentUrl);
 }
 
-/** Absolute cursor position; stored coordinates are normalized against the full document. */
-export function getCursorStyle(user: RemoteUser): CSSProperties {
+/** Absolute cursor position, clamped to the current page so a larger remote page cannot push it out. */
+export function getCursorStyle(user: RemoteUser, cursorSize = 20): CSSProperties {
   const point = denormalizePoint({ x: user.mouseX, y: user.mouseY });
+  const size = Math.max(0, cursorSize);
+  const maxX = Math.max(0, window.innerWidth - size);
+  const maxY = Math.max(0, getWindowTotalHeight() - size);
 
   return {
-    top: `${Math.round(point.y)}px`,
-    left: `${Math.round(point.x)}px`,
+    top: `${Math.round(Math.min(Math.max(point.y, 0), maxY))}px`,
+    left: `${Math.round(Math.min(Math.max(point.x, 0), maxX))}px`,
   };
 }
 
