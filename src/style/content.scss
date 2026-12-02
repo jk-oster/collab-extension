@@ -1107,3 +1107,11 @@
   font-size: 0.75em;
   text-align: center;
 }
+
+.col-ex-shape-editor .ProseMirror p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--col-ex-muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}

@@ -79,6 +79,8 @@
             <editor
                 class="col-ex-shape-editor"
                 :editor-id="'shape-editor-' + shape.id"
+                placeholder="Add a note…"
+                aria-label="Note text"
                 v-model="shape.text"
             />
             <div
