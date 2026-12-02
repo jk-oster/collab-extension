@@ -55,6 +55,7 @@ export interface PersistedSettings {
   showOffCanvas: boolean;
   color: string;
   showShapes: boolean;
+  showToolbar: boolean;
   menuLeft: number;
   menuTop: number;
 }
@@ -71,5 +72,4 @@ export interface ExtensionConfig extends PersistedSettings {
   userToFollow: string;
   connectionState: ConnectionState;
   lastError: string;
-  showToolbar: boolean;
 }

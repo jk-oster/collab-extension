@@ -13,6 +13,7 @@ export const PERSISTED_KEYS = [
   "showOffCanvas",
   "color",
   "showShapes",
+  "showToolbar",
   "menuLeft",
   "menuTop",
 ] as const satisfies readonly (keyof PersistedSettings)[];
@@ -35,6 +36,7 @@ export const DEFAULT_PERSISTED_SETTINGS: PersistedSettings = {
   showOffCanvas: false,
   color: "#e66465",
   showShapes: true,
+  showToolbar: true,
   menuLeft: -1,
   menuTop: -1,
 };
@@ -51,7 +53,6 @@ export const DEFAULT_EXTENSION_CONFIG: ExtensionConfig = {
   userToFollow: "",
   connectionState: "idle",
   lastError: "",
-  showToolbar: true,
 };
 
 /** Fresh store seed: defaults with new arrays so no two stores share one array. */
@@ -68,7 +69,6 @@ export function createDefaultExtensionConfig(): ExtensionConfig {
     userToFollow: "",
     connectionState: "idle",
     lastError: "",
-    showToolbar: true,
   };
 }
 
@@ -119,6 +119,7 @@ export function coercePersistedSettings(value: unknown): PersistedSettings {
     showOffCanvas: readBoolean(raw.showOffCanvas, DEFAULT_PERSISTED_SETTINGS.showOffCanvas),
     color: readString(raw.color, DEFAULT_PERSISTED_SETTINGS.color),
     showShapes: readBoolean(raw.showShapes, DEFAULT_PERSISTED_SETTINGS.showShapes),
+    showToolbar: readBoolean(raw.showToolbar, DEFAULT_PERSISTED_SETTINGS.showToolbar),
     menuLeft: readNumber(raw.menuLeft, DEFAULT_PERSISTED_SETTINGS.menuLeft),
     menuTop: readNumber(raw.menuTop, DEFAULT_PERSISTED_SETTINGS.menuTop),
   };
