@@ -4,16 +4,27 @@ A browser extension prototype for collaborative browsing: shared cursors, drawin
 
 Created as part of a bachelor thesis in the course [Communication, Knowledge, Media](https://www.fh-ooe.at/en/campus-hagenberg/studiengaenge/bachelor/kommunikation-wissen-medien/) at the [University of Applied Sciences Upper Austria](https://www.fh-ooe.at/en/).
 
-> **Backend note:** the prototype expects a Firebase project whose Firestore rules allow the session model. The project config committed in this repo contains placeholders. The previously shared Firebase project now rejects anonymous reads/writes with `PERMISSION_DENIED`, so create your own project (or use the PocketBase adapter plan) before expecting live sessions.
+> **Backend note:** the prototype needs a Firebase project with anonymous prototype rules. Configure it through `VITE_FIREBASE_*` (see below) and publish the checked-in [firestore.rules](firestore.rules). These rules are public and intended for local testing only.
 
 ## Features
 
 - Create a session and share its ID, or join an existing session
 - See other users' cursors and follow or jump to them
-- Draw, move, resize, label, and delete shapes
-- Chat with formatted messages and links
+- Draw, move, resize, label, and delete translucent notes
+- Follow someone's scroll position, with pause/resume
+- Chat with formatted messages, links, join/leave events and unread badges
 - Share text selections with per-user highlight colors
-- Toggle the sidebar and persist settings per browser profile
+- Guided create/join/profile sheets and a People / Notes / Chat panel
+
+## Interface
+
+![Collaborative session on Wikipedia](docs/assets/screenshots/session-people.png)
+
+*Ada and Grace in a session on the Wikipedia article "Collaborative editing": shared cursor, author-colored note, People/Notes/Chat tabs and the floating annotation palette. Wikipedia content is CC BY-SA.*
+
+![Guided session setup](docs/assets/screenshots/setup-sheet.png)
+
+*The guided session sheet replaces browser prompts: name and color, then an invite link. More views: [notes](docs/assets/screenshots/session-notes.png), [chat](docs/assets/screenshots/session-chat.png), [popup](docs/assets/screenshots/popup.png).*
 
 ## Requirements
 

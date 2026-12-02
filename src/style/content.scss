@@ -993,6 +993,9 @@
   align-items: flex-start;
   gap: 0.5em;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 0.55em 0.6em;
   border: 1px solid var(--col-ex-border);
   border-radius: var(--col-ex-radius-sm);
@@ -1026,6 +1029,8 @@
 }
 
 .col-ex-note-text {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
