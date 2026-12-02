@@ -27,24 +27,22 @@
         >
             <div class="col-ex-shape-info" data-shape-no-drag>
                 <span
-                    class="col-ex-shape-editor-label col-ex-shape-owner"
+                    class="col-ex-shape-owner"
                     :style="{ backgroundColor: shape.color, color: readableTextColor(shape.color) }"
                 >
                     {{ shape.user || "Anonymous" }}
                 </span>
-                <span>
+                <span class="col-ex-shape-actions">
                     <label
                         class="col-ex-shape-editor-label"
                         :for="'shape-editor-' + shape.id"
                         @click="focusEditor($event, 'shape-editor-' + shape.id)"
                     >
-                        <icon name="pencil" :color="readableTextColor(shape.color)" size="12px" />
+                        <icon name="pencil" size="12px" />
                         <span>Edit text</span>
                     </label>
-                </span>
-                <span>
                     <button class="col-ex-shape-editor-label" @click.stop="removeShape(shape)">
-                        <icon name="bin" :color="readableTextColor(shape.color)" size="12px" />
+                        <icon name="bin" size="12px" />
                         <span>Delete shape</span>
                     </button>
                 </span>

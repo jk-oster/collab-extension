@@ -502,14 +502,8 @@
     border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
     border-radius: var(--col-ex-radius-sm);
     z-index: 9990;
-    overflow-y: scroll;
-    -ms-overflow-style: none; /* Internet Explorer 10+ */
-    scrollbar-width: none; /* Firefox */
+    overflow: visible;
     pointer-events: auto;
-
-    &::-webkit-scrollbar {
-      display: none; /* Safari and Chrome */
-    }
 
     .resizer {
       position: absolute;
@@ -526,20 +520,23 @@
     }
 
     .resizer-right {
-      top: calc(50% - 8px);
-      right: -8px;
+      top: 50%;
+      right: 0;
+      transform: translate(50%, -50%);
       cursor: e-resize;
     }
 
     .resizer-bottom {
-      bottom: -8px;
-      left: calc(50% - 8px);
+      bottom: 0;
+      left: 50%;
+      transform: translate(-50%, 50%);
       cursor: s-resize;
     }
 
     .resizer-both {
-      right: -8px;
-      bottom: -8px;
+      right: 0;
+      bottom: 0;
+      transform: translate(50%, 50%);
       cursor: se-resize;
     }
 
@@ -554,23 +551,49 @@
     }
 
     &-info {
+      position: relative;
+      z-index: 3;
       display: flex;
       align-items: center;
-      gap: 0.15em;
-      padding: 0.2em;
+      justify-content: space-between;
+      gap: 0.35em;
+      padding: 0.3em 0.4em;
+      border-bottom: 1px solid color-mix(in srgb, var(--col-ex-border) 70%, transparent);
       border-radius: var(--col-ex-radius-sm) var(--col-ex-radius-sm) 0 0;
-      background-color: rgb(0 0 0 / 0.38);
-      visibility: hidden;
+      background-color: color-mix(in srgb, var(--col-ex-surface) 94%, transparent);
+      color: var(--col-ex-text);
+      white-space: nowrap;
     }
 
-    &:hover &-info,
-    &:focus-within &-info,
+    &-owner {
+      flex: 0 1 auto;
+      max-width: 10em;
+      overflow: hidden;
+      padding: 0.2em 0.45em;
+      border-radius: 999px;
+      font-size: 0.75em;
+      font-weight: 600;
+      line-height: 1.2;
+      pointer-events: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &-actions {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 0.15em;
+    }
+
     &:hover .resizer,
     &:focus-within .resizer {
       visibility: visible;
     }
 
     &-editor {
+      max-height: calc(100% - 2.25em);
+      overflow: auto;
       cursor: text;
 
       &-label {
@@ -578,17 +601,27 @@
         align-items: center;
         gap: 0.25em;
         max-width: 12em;
-        margin-left: 0.2em;
+        margin: 0;
         padding: 0.2em 0.45em;
         border: none;
-        border-radius: 999px;
+        border-radius: var(--col-ex-radius-sm);
         background-color: transparent;
-        color: inherit;
+        color: var(--col-ex-text);
         font: inherit;
         font-size: 0.75em;
+        cursor: pointer;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        &:hover {
+          background-color: var(--col-ex-surface-muted);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--col-ex-primary);
+          outline-offset: 1px;
+        }
 
         span {
           margin: 0;
