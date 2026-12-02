@@ -21,7 +21,7 @@
                 </button>
             </div>
 
-            <div class="col-ex-row">
+            <div v-if="!store.sessionId" class="col-ex-row">
                 <button class="col-ex-btn col-ex-btn-primary" @click="createSession">
                     <icon name="users"></icon>
                     Create
