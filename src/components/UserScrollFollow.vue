@@ -86,28 +86,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-
-.col-ex-avatar {
-    margin-right: 10px;
-    cursor: pointer;
-}
-
-.col-ex-avatar-container {
-    display: flex;
-    align-items: center;
-}
-
-.col-ex-avatar-container + .col-ex-avatar-container {
-    margin-top: 5px;
-}
-
-.col-ex-scroll-to-container {
-    padding: 5px;
-    border-radius: 5px;
-    margin-top: 5px;
-    margin-bottom: 5px;
-}
-
-</style>

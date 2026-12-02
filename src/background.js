@@ -1,4 +1,4 @@
-import {initStorageListeners, loadAllFromExtStorageTo} from "@/store";
+import {initializeStore} from "@/store";
 
 import browser from "webextension-polyfill";
 import {addExtensionMessageListener, sendToAllContentScripts, sendToCurrentContentScript} from "@/service";
@@ -18,30 +18,8 @@ import {
     updatePosition
 } from "@/firebase";
 
-let store = {};
-loadAllFromExtStorageTo(store);
-initStorageListeners(store);
+void initializeStore();
 
-browser.runtime.onInstalled.addListener(async () => {
-    console.log("Background Service Installed");
-    // let url = browser.runtime.getURL("options/options.html");
-    // await browser.tabs.create({ url });
-
-    // force inject content scripts into all open tabs
-    // for (const contentScript of browser.runtime.getManifest().content_scripts) {
-    //     for (const tab of await chrome.tabs.query({url: contentScript.matches})) {
-    //         try {
-    //             await browser.scripting.executeScript({
-    //                 target: {tabId: tab.id},
-    //                 files: contentScript.js,
-    //             });
-    //         }
-    //         catch (e) {
-    //             console.log(e);
-    //         }
-    //     }
-    // }
-});
 
 // Initialize listeners for messages from content script
 addExtensionMessageListener('delete-session', deleteSession);
@@ -55,9 +33,6 @@ addExtensionMessageListener('delete-shape', deleteSessionShape);
 addExtensionMessageListener('delete-message', deleteSessionMessage);
 addExtensionMessageListener('delete-user', deleteSessionUser);
 
-browser.runtime.onMessage.addListener((message) => {
-   console.log('logging received message from background service', message);
-});
 
 // Add user to session in firebase
 export async function startSession({sessionId = '', user = {
@@ -73,7 +48,6 @@ export async function startSession({sessionId = '', user = {
     if (sessionId && user && cleanedListeners) {
         addUserToSession({user, sessionId, userId: user.id}).then(() => {
 
-            console.log('Successfully joined session');
 
             // start listening to changes in users positions and update the store -> store state updates UI
             initWatchingUsers(sessionId, (users) => sendToCurrentContentScript({action: 'update-users', data: users}));

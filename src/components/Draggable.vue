@@ -48,19 +48,3 @@ export default {
     },
 };
 </script>
-
-<style>
-.col-ex-draggable {
-    cursor: move;
-    z-index: 9999;
-}
-
-.col-ex-drag-shield {
-    bottom: 0px ;
-    left: 0px ;
-    position: fixed;
-    right: 0px ;
-    top: 0px ;
-    z-index: 9990;
-}
-</style>

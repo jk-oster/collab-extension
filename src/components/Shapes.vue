@@ -11,7 +11,7 @@
     </div>
 
     <template v-for="shape in shapes">
-        <teleport to="body">
+        <teleport :to="overlayTarget">
             <div :style="shapeStyle(shape)" :id="shape.id" tabindex="0" class="col-ex-shape"
                  @mousedown="dragMouseDown"
                  @mousemove="elementDrag"
@@ -53,10 +53,16 @@ import {getRandId} from "@/firebase";
 import {getWindowTotalHeight, sendToRuntime} from "@/service";
 import Editor from "@/components/Editor.vue";
 import Icon from "@/components/Icon.vue";
+import {OVERLAY_TARGET_KEY} from "@/content-scripts/overlay";
 
 export default {
     name: "Shapes",
     components: {Editor, Icon},
+
+    inject: {
+        // Shadow-root container provided by the content script in main.ts.
+        overlayTarget: {from: OVERLAY_TARGET_KEY, default: 'body'},
+    },
 
     data() {
         return {
@@ -143,8 +149,10 @@ export default {
         focusShape(event, shape) {
             const elem = event.target;
             elem.focus();
+            const root = elem.getRootNode();
             elem.addEventListener('keydown', (e) => {
-                if (e.key === 'Delete' && document.activeElement.id === shape.id) {
+                const activeElement = root.activeElement;
+                if (e.key === 'Delete' && activeElement?.id === shape.id) {
                     this.deleteShape(shape);
                 }
             });
@@ -152,8 +160,8 @@ export default {
 
         focusEditor(event, editorId) {
             event.stopPropagation();
-            const editor = document.getElementById(editorId);
-            editor.focus();
+            const editor = event.currentTarget.getRootNode().getElementById(editorId);
+            editor?.focus();
         },
 
         shapeStyle(shape) {
@@ -276,130 +284,3 @@ export default {
     },
 }
 </script>
-
-<style lang="scss">
-.col-ex {
-  &-draw-container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-    margin-top: 10px;
-  }
-
-  &-shape {
-
-    cursor: move;
-    position: absolute;
-    opacity: 0.80;
-    border-radius: 5px;
-    z-index: 9990;
-    overflow-y: scroll;
-    -ms-overflow-style: none; /* Internet Explorer 10+ */
-    scrollbar-width: none; /* Firefox */
-    &::-webkit-scrollbar {
-      display: none; /* Safari and Chrome */
-    }
-
-    .resizer {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      background-color: #333;
-      border: 2px solid white;
-      border-radius: 100%;
-      opacity: 0.85;
-      cursor: pointer;
-      z-index: 10000;
-      visibility: hidden;
-    }
-
-    .resizer-right {
-      top: calc(50% - 5px);
-      right: -5px;
-      cursor: e-resize;
-    }
-
-    .resizer-bottom {
-      bottom: -5px;
-      left: calc(50% - 5px);
-      cursor: s-resize;
-    }
-
-    .resizer-both {
-      right: -5px;
-      bottom: -5px;
-      cursor: se-resize;
-    }
-
-    &:focus {
-      outline: 3px solid rgb(255, 12, 40);
-      //opacity: 0.3;
-    }
-
-    &-info {
-      visibility: hidden;
-    }
-
-    &:hover &-info, &:hover .resizer {
-      visibility: visible;
-    }
-
-    &-editor {
-      cursor: text;
-
-      &-label {
-        font-size: 8px;
-        color: #fff;
-        display: inline-flex;
-        align-items: center;
-        margin-left: 5px;
-        padding: 3px 6px;
-        background-color: transparent;
-        border: none;
-
-        span {
-          margin: 0 5px;
-          padding: 0;
-        }
-      }
-
-      & > .ProseMirror {
-        background-color: transparent !important;
-        margin: 0 1em !important;
-        color: #fff !important;
-        padding: 0 5px !important;
-        font-weight: normal;
-
-        h1, h2, h3, h4, h5, h6, li, ul, ol {
-          color: #fff !important;
-        }
-
-        &:hover {
-          outline: 2px solid #fff;
-        }
-
-        p {
-          margin-top: 0.25em;
-          margin-bottom: 0.25em;
-        }
-
-        > * + * {
-          margin-top: 0.25em;
-          margin-bottom: 0.25em;
-        }
-      }
-    }
-  }
-
-  &-drag-shield {
-    bottom: 0px;
-    left: 0px;
-    position: fixed;
-    right: 0px;
-    top: 0px;
-    z-index: 9990;
-  }
-}
-
-</style>

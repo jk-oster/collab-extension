@@ -39,7 +39,8 @@ export default defineConfig({
       manifest: generateManifest,
       watchFilePaths: ['package.json', 'src/manifest.json'],
       webExtConfig: {
-        chromiumBinary,
+        target: target === 'firefox' ? 'firefox-desktop' : 'chromium',
+        ...(target === 'chrome' && chromiumBinary ? { chromiumBinary } : {}),
       },
     }),
   ],

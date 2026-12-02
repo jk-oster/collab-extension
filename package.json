@@ -13,7 +13,7 @@
     "build": "pnpm build:chrome && pnpm build:firefox",
     "build:chrome": "vite build",
     "build:firefox": "cross-env TARGET=firefox vite build",
-    "check-types": "echo \"TypeScript checking is added in phase 2\""
+    "check-types": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@tiptap/pm": "^3.35.1",

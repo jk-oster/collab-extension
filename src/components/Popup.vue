@@ -143,7 +143,6 @@ export default {
 
     methods: {
         saveSettings() {
-            console.log('Saving settings');
             saveToExtStorageFrom(this.store);
         },
 
@@ -152,7 +151,6 @@ export default {
         },
 
         restartInterval() {
-            console.log('Restarting interval');
             this.saveSettings();
             setTimeout(() => {
                 sendToCurrentContentScript({action: 'restart-interval', updateInterval: this.store.updateInterval});
@@ -160,31 +158,26 @@ export default {
         },
 
         copyToClipboard() {
-            console.log('Copy to clipboard');
             sendToCurrentContentScript({action: 'copy-to-clipboard', text: this.store.sessionId});
         },
 
         // Create new session in firebase and join it
         createSession() {
-            console.log('Create new Session');
             sendToCurrentContentScript({action: 'create-session'});
         },
 
         // Delete session in firebase, store, extension storage and leave it
         deleteCurrentSession() {
-            console.log('Deleting and leaving current Session');
             sendToCurrentContentScript({action: 'leave-session', sessionId: this.store.sessionId});
         },
 
         // Set name in store and extension storage
         setName() {
-            console.log('setName');
             sendToCurrentContentScript({action: 'set-name', name: this.store.name});
         },
 
         // Join session in firebase
         joinSession() {
-            console.log('Joining Session');
             sendToCurrentContentScript({action: 'join-session', sessionId: this.store.sessionId});
         }
     }

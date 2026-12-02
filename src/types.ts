@@ -1,0 +1,65 @@
+/** Firestore document and store models. Field names match the existing documents. */
+
+export type SessionId = string;
+
+/** Coordinate raw event space the extension can read from. */
+export type PositionType = "client" | "page" | "screen";
+
+/** A user document at `sessions/{sessionId}/users/{userId}`. */
+export interface RemoteUser {
+  id: string;
+  name: string;
+  url: string;
+  mouseX: number;
+  mouseY: number;
+  selectedText: string;
+  color: string;
+}
+
+/** A shape document at `sessions/{sessionId}/shapes/{shapeId}`. */
+export interface Shape {
+  id: string;
+  user: string;
+  url: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  date: number;
+  color: string;
+}
+
+/** A message document at `sessions/{sessionId}/messages/{messageId}`. */
+export interface Message {
+  id: string;
+  user: string;
+  text: string;
+  date: number;
+}
+
+/** Everything that is written to `browser.storage.sync`. Every key is a primitive. */
+export interface PersistedSettings {
+  sessionId: SessionId;
+  userId: string;
+  name: string;
+  positionType: PositionType;
+  cursorSize: number;
+  showSelf: boolean;
+  syncOn: boolean;
+  updateInterval: number;
+  showOffCanvas: boolean;
+  color: string;
+  showShapes: boolean;
+}
+
+/** The reactive store: persisted settings plus session/runtime data that is never persisted. */
+export interface ExtensionConfig extends PersistedSettings {
+  url: string;
+  selectedText: string;
+  mouseX: number;
+  mouseY: number;
+  users: RemoteUser[];
+  messages: Message[];
+  shapes: Shape[];
+  userToFollow: string;
+}

@@ -109,13 +109,11 @@ export async function addNewSession(session = {id: getRandId()}) {
 
 // Update user position in session in firebase
 export async function updatePosition({position = {mouseX: 0, mouseY: 0}, sessionId, userId}) {
-    console.log("trying to updatePosition", position, userId, sessionId);
     return setData(position, `sessions`, sessionId, "users", userId);
 }
 
 // Add user to session in firebase
 export async function addUserToSession({user = {mouseX: 0, mouseY: 0}, sessionId, userId}) {
-    console.log("trying to addUserToSession", user, userId, sessionId);
     return setData(user, `sessions`, sessionId, "users", userId);
 }
 
@@ -126,7 +124,6 @@ export async function addShapeToSession({shape = {top: 0, left: 0, width: 10, he
 
 // Add message to session in firebase
 export async function addMessageToSession({ message = {user: "", message: "", id: "", date: 0}, messageId, sessionId}) {
-    console.log("trying to addMessageToSession", message, messageId, sessionId);
     return setData(message, `sessions`, sessionId, "messages", messageId);
 }
 
@@ -178,7 +175,6 @@ const unsubscribeFns = [];
 // stop watching all previous firebase listeners
 export async function stopWatchingPreviousSnapShotListeners() {
     await Promise.all(unsubscribeFns.map(async (unsubscribeFn) => {
-        console.log("unsubscribing", unsubscribeFn);
         await unsubscribeFn();
     }));
     unsubscribeFns.length = 0;

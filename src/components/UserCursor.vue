@@ -43,26 +43,3 @@ export default {
   }
 }
 </script>
-
-<style>
-.col-ex-movable-element {
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 15px;
-  height: 15px;
-  z-index: 9999;
-  transition: all 0.5s ease-in-out;
-}
-
-.col-ex-badge-element {
-  display: inline-block;
-  background-color: #007bff;
-  color: #fff;
-  padding: 3px 6px;
-  border-radius: 10px;
-  font-size: 8px;
-  font-weight: bold;
-}
-</style>

@@ -1,22 +1,18 @@
 import {
-    initStorageListeners,
-    loadAllFromExtStorageTo,
+    initializeStore,
     saveToExtStorageAnd,
     store
 } from "@/store";
-import {getRandId} from "@/firebase";
+import {getRandId} from "@/lib/id";
+import {getWindowTotalHeight} from "@/lib/coordinates";
 import browser from "webextension-polyfill";
 
 let interval = 0;
 
 export async function initService() {
-    console.log('App mounted');
 
-    // Load all data from extension storage to store (settings, userId, sessionId, name)
-    await loadAllFromExtStorageTo(store);
-
-    // Initialize storage listeners to update store when settings are changed from options page or popup
-    initStorageListeners(store);
+    // Load persisted settings and start syncing them with extension storage
+    await initializeStore();
 
     // If no userId is set, generate a new one and save it
     if (!store.userId) {
@@ -63,7 +59,6 @@ export async function initService() {
     addExtensionMessageListener('leave-session', deleteCurrentSession);
     addExtensionMessageListener('set-name', setName);
     addExtensionMessageListener('copy-to-clipboard', (message) => {
-        console.log('copy-to-clipboard', message);
         // Set focus on the document again through alert before copying to enable copy to clipboard
         alert('Session ID copied to clipboard!');
         copyToClipboard(store.sessionId)
@@ -80,18 +75,9 @@ export async function initService() {
     // Initialize follow service interval
     initFollowUser();
 
-    console.log('Base services initialized!');
 }
 
-export function getWindowTotalHeight() {
-    const htmlElement = document.documentElement;
-    const bodyElement = document.body;
-
-    return Math.max(
-        htmlElement.clientHeight, htmlElement.scrollHeight, htmlElement.offsetHeight,
-        bodyElement.scrollHeight, bodyElement.offsetHeight
-    );
-}
+export {getWindowTotalHeight};
 
 // Set interval for following user position
 export function initFollowUser() {
@@ -111,13 +97,10 @@ export function scrollToUser(user) {
 
 // Copy text to clipboard
 export async function copyToClipboard(text = '') {
-    console.log('copy-to-clipboard', text);
     return navigator.clipboard.writeText(text);
 }
 
-//--------------------------------------------------------------
 // Selection handling services
-//--------------------------------------------------------------
 
 export function getSelectionText() {
     let text = "";
@@ -130,11 +113,9 @@ export function getSelectionText() {
 }
 
 export function markSelectionsOfUsers() {
-    console.log('mark-selection');
     removeMarkedSelection();
     store.users.forEach(user => {
         const selectedText = user.selectedText;
-        console.log(selectedText);
         if (selectedText) {
             // Wrap selected text in span
             highlightTextOccurrences(selectedText, user);
@@ -162,13 +143,10 @@ export function removeMarkedSelection() {
     });
 }
 
-//-------------------------------------------------------------------
 // Session handling services
-//-------------------------------------------------------------------
 
 // Start an interval updating the position of the user in the session
 export function restartInterval() {
-    console.log('restart-interval', store);
 
     // Clear old interval if it exists
     clearInterval(interval);
@@ -230,7 +208,6 @@ export function restartInterval() {
 
 // Create new session in firebase and join it
 export function createSession() {
-    console.log('Create new Session');
 
     const sessionId = getRandId();
 
@@ -264,7 +241,6 @@ export function createSession() {
 
 // Delete session in firebase, store, extension storage and leave it
 export function deleteCurrentSession() {
-    console.log('Deleting and leaving current Session');
     const currentSessionId = store.sessionId;
     saveToExtStorageAnd(store, 'sessionId', '');
 
@@ -273,7 +249,6 @@ export function deleteCurrentSession() {
 
 // Set name in store and extension storage
 export function setName() {
-    console.log('setName');
     const name = prompt('Enter your name');
     if (name) {
         saveToExtStorageAnd(store, 'name', name);
@@ -282,7 +257,6 @@ export function setName() {
 
 // Give user the option to enter a session id and join it
 export function joinSession() {
-    console.log('Trying to join Session');
 
     // If no name is set, prompt user to set one
     if (!store.name) {
@@ -317,29 +291,24 @@ export function startSession() {
     }
 }
 
-//----------------------------------------------------------------
 // Extension Messaging Service
-//----------------------------------------------------------------
 
 // Send a message to the current content script
 export async function sendToCurrentContentScript(message = {action: '', data: null}) {
     try {
         browser.tabs.query({active: true, currentWindow: true}).then(async (tabs) => {
             if (tabs.length > 0 && /^https?:\/\//.test(tabs[0].url)) {
-                console.log('sending to current tab though browser', tabs, message);
                 return await browser.tabs.sendMessage(tabs[0].id, message);
             }
-            console.log('no valid tab found');
         });
     } catch (e) {
-        console.log(e)
+        console.error(e);
     }
 }
 
 // Send a message to the background service
 export async function sendToRuntime({action = '', data = null}, windowEvent = false) {
     try {
-        console.log('sending to runtime from browser', action, data);
 
         if (windowEvent) {
             dispatchExtensionMessage(action, data);
@@ -347,7 +316,7 @@ export async function sendToRuntime({action = '', data = null}, windowEvent = fa
 
         return await browser.runtime.sendMessage({action, data});
     } catch (e) {
-        console.log(e)
+        console.error(e);
     }
 }
 
@@ -356,14 +325,12 @@ export async function sendToAllContentScripts({action = '', data = null}, respon
 }) {
     try {
         await browser.tabs.query({}).then(async (tabs) => {
-            console.log('sending to all content scripts though browser', tabs);
             for (const tab of tabs) {
-                console.log('sending to tab though browser', tab);
                 await browser.tabs.sendMessage(tab.id, {action, data}).then(responseCallback);
             }
         });
     } catch (e) {
-        console.log(e)
+        console.error(e);
     }
 }
 
@@ -373,17 +340,15 @@ export async function addExtensionMessageListener(action = 'update', callbackFn 
     try {
         browser.runtime.onMessage.addListener(async (message, sender) => {
             if ('action' in message && message['action'] === action) {
-                console.log('received runtime message from browser', message);
                 callbackFn(message?.data ?? message);
             }
         });
 
         addEventListener(action, (data) => {
-            console.log('received event message from window', data);
             callbackFn(data);
         });
     } catch (e) {
-        console.log(e)
+        console.error(e);
     }
 }
 

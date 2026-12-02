@@ -69,7 +69,7 @@ Risks and mitigations in this plan:
 
 ## Phase status
 
-- [Phase 1: Toolchain and dual-target build](phase-1-toolchain.md) — open
+- [Phase 1: Toolchain and dual-target build](phase-1-toolchain.md) — done
 - [Phase 2: TypeScript foundation, storage and store](phase-2-foundation.md) — open
 - [Phase 3: Background session service and typed messaging](phase-3-background-service.md) — open
 - [Phase 4: Shadow-DOM mount and CSS isolation](phase-4-shadow-dom.md) — open

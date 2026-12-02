@@ -9,7 +9,7 @@
         "http://*/*"
       ],
       "js": [
-        "src/content-scripts/main.js"
+        "src/content-scripts/main.ts"
       ]
     }
   ],

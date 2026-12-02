@@ -11,7 +11,7 @@ touches: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml, package-lock.json, 
 
 [← Overview](overview.md)
 
-**Status:** ⬜ open
+**Status:** ✅ done
 
 ## Goal
 
