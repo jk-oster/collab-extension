@@ -43,32 +43,71 @@
         </div>
 
         <template v-if="store.sessionId">
-            <section class="col-ex-card">
-                <div class="col-ex-session-row">
-                    <div>
-                        <strong>Session active</strong>
-                        <p class="col-ex-muted">Invite people to this page.</p>
+            <nav class="col-ex-tabs" role="tablist" aria-label="Collaboration views">
+                <button
+                    :class="['col-ex-tab', { 'is-active': activeTab === 'people' }]"
+                    role="tab"
+                    :aria-selected="activeTab === 'people'"
+                    @click="setTab('people')"
+                >
+                    People
+                    <span class="col-ex-tab-count">{{ store.users.length }}</span>
+                </button>
+                <button
+                    :class="['col-ex-tab', { 'is-active': activeTab === 'notes' }]"
+                    role="tab"
+                    :aria-selected="activeTab === 'notes'"
+                    @click="setTab('notes')"
+                >
+                    Notes
+                    <span class="col-ex-tab-count">{{ noteCount }}</span>
+                </button>
+                <button
+                    :class="['col-ex-tab', { 'is-active': activeTab === 'chat' }]"
+                    role="tab"
+                    :aria-selected="activeTab === 'chat'"
+                    @click="setTab('chat')"
+                >
+                    Chat
+                    <span v-if="unreadCount > 0" class="col-ex-tab-count is-unread">{{ unreadCount }}</span>
+                </button>
+            </nav>
+
+            <section v-if="activeTab === 'people'" class="col-ex-tab-panel" role="tabpanel">
+                <div class="col-ex-card">
+                    <div class="col-ex-session-row">
+                        <div>
+                            <strong>Session active</strong>
+                            <p class="col-ex-muted">Invite people to this page.</p>
+                        </div>
+                        <button class="col-ex-btn" @click="copyInvite">
+                            <icon name="paste"></icon>
+                            {{ inviteCopied ? "Copied" : "Invite" }}
+                        </button>
                     </div>
-                    <button class="col-ex-btn" @click="copyInvite">
-                        <icon name="paste"></icon>
-                        {{ inviteCopied ? "Copied" : "Invite" }}
-                    </button>
+                    <div class="col-ex-row">
+                        <button class="col-ex-btn" @click="openSheet('profile')">
+                            <icon name="pencil"></icon>
+                            Edit profile
+                        </button>
+                        <button class="col-ex-btn col-ex-btn-danger" @click="deleteCurrentSession()">
+                            <icon name="bin"></icon>
+                            Leave
+                        </button>
+                    </div>
                 </div>
-                <div class="col-ex-row">
-                    <button class="col-ex-btn" @click="openSheet('profile')">
-                        <icon name="pencil"></icon>
-                        Edit profile
-                    </button>
-                    <button class="col-ex-btn col-ex-btn-danger" @click="deleteCurrentSession()">
-                        <icon name="bin"></icon>
-                        Leave
-                    </button>
-                </div>
+                <user-scroll-follow :show-btn-text="true" :users="usersToDisplay"></user-scroll-follow>
             </section>
 
-            <user-scroll-follow :show-btn-text="true" :users="usersToDisplay"></user-scroll-follow>
+            <section v-else-if="activeTab === 'notes'" class="col-ex-tab-panel" role="tabpanel">
+                <notes-list></notes-list>
+            </section>
+
+            <section v-else class="col-ex-tab-panel" role="tabpanel">
+                <messages v-if="store.name"></messages>
+            </section>
+
             <shapes v-if="store.name"></shapes>
-            <messages v-if="store.name"></messages>
         </template>
 
         <template v-else>
@@ -88,15 +127,23 @@
         </template>
     </aside>
 
+    <div v-if="followedUser" class="col-ex-follow-banner" role="status" aria-live="polite">
+        <span>Following {{ followedUser.name || "Anonymous" }}</span>
+        <button class="col-ex-btn" @click="stopFollowing">Stop</button>
+    </div>
+
+    <offscreen-users v-if="store.sessionId"></offscreen-users>
     <session-sheet :mode="sheetMode" :initial-code="initialCode" @close="closeSheet" />
     <user-cursor :users="usersToDisplay"></user-cursor>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import Draggable from "@/components/Draggable.vue";
 import Icon from "@/components/Icon.vue";
 import Messages from "@/components/Messages.vue";
+import NotesList from "@/components/NotesList.vue";
+import OffscreenUsers from "@/components/OffscreenUsers.vue";
 import SessionSheet from "@/components/SessionSheet.vue";
 import Shapes from "@/components/Shapes.vue";
 import UserCursor from "@/components/UserCursor.vue";
@@ -105,11 +152,13 @@ import { useFollow } from "@/composables/useFollow";
 import { useSelectionSync } from "@/composables/useSelectionSync";
 import { useSession } from "@/composables/useSession";
 import { copyInviteLink, deleteCurrentSession, startSession } from "@/lib/session-actions";
+import { filterShapesForUrl } from "@/lib/shapes";
 import { filterUsersForDisplay } from "@/lib/users";
 import { onMessage } from "@/messaging";
 import { store } from "@/store";
 
 type SheetMode = "create" | "join" | "profile";
+type PanelTab = "people" | "notes" | "chat";
 
 const usersToDisplay = computed(() =>
     filterUsersForDisplay(store.users, store.userId, store.showSelf),
@@ -130,8 +179,22 @@ const selectionSync = useSelectionSync();
 const follow = useFollow();
 const removeMessageHandlers: Array<() => void> = [];
 const sheetMode = ref<SheetMode | null>(null);
+const activeTab = ref<PanelTab>("people");
+const unreadCount = ref(0);
 const initialCode = ref("");
 const inviteCopied = ref(false);
+
+const noteCount = computed(() => filterShapesForUrl(store.shapes).length);
+const followedUser = computed(() => store.users.find((user) => user.id === store.userToFollow));
+
+watch(
+    () => store.messages.length,
+    (next, previous) => {
+        if (activeTab.value !== "chat" && next > previous) {
+            unreadCount.value += next - previous;
+        }
+    },
+);
 
 function toggleOffCanvas(): void {
     store.showOffCanvas = !store.showOffCanvas;
@@ -140,6 +203,15 @@ function toggleOffCanvas(): void {
 function saveTogglePosition({ left, top }: { left: number; top: number }): void {
     store.menuLeft = left;
     store.menuTop = top;
+}
+
+function stopFollowing(): void {
+    store.userToFollow = "";
+}
+
+function setTab(tab: PanelTab): void {
+    activeTab.value = tab;
+    if (tab === "chat") unreadCount.value = 0;
 }
 
 function openSheet(mode: SheetMode, code = ""): void {

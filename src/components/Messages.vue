@@ -10,6 +10,13 @@
         </p>
         <div ref="messageContainer" class="col-ex-message-container" role="log" aria-live="polite">
             <div
+                v-for="event in activity"
+                :key="event.id"
+                class="col-ex-activity-item"
+            >
+                {{ event.text }} · {{ formatMessageDate(event.date) }}
+            </div>
+            <div
                 v-for="message in renderedMessages"
                 :key="message.id"
                 :id="`msg-${message.id}`"
@@ -60,8 +67,55 @@ interface RenderedMessage extends Message {
     html: string;
 }
 
+interface ActivityEvent {
+    id: string;
+    text: string;
+    date: number;
+}
+
 const newMessage = ref("");
 const messageContainer = ref<HTMLElement | null>(null);
+const activity = ref<ActivityEvent[]>([]);
+const knownUsers = new Map<string, string>();
+
+watch(
+    () => store.users,
+    (users) => {
+        if (!store.sessionId) {
+            knownUsers.clear();
+            activity.value = [];
+            return;
+        }
+
+        for (const user of users) {
+            if (user.id === store.userId) continue;
+
+            const name = user.name || "Anonymous";
+            if (!knownUsers.has(user.id)) {
+                knownUsers.set(user.id, name);
+                activity.value.push({
+                    id: `${user.id}-joined-${Date.now()}`,
+                    text: `${name} joined`,
+                    date: Date.now(),
+                });
+            }
+        }
+
+        for (const [id, name] of knownUsers) {
+            if (!users.some((user) => user.id === id)) {
+                knownUsers.delete(id);
+                activity.value.push({
+                    id: `${id}-left-${Date.now()}`,
+                    text: `${name} left`,
+                    date: Date.now(),
+                });
+            }
+        }
+
+        activity.value = activity.value.slice(-20);
+    },
+    { deep: true },
+);
 
 const canSend = computed(
     () => newMessage.value.length > 0 && newMessage.value !== "<p></p>",

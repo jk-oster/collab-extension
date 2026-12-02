@@ -100,6 +100,33 @@ test('sidebar fits a narrow viewport without clipping', async () => {
   }
 });
 
+test('create session opens the guided sheet without writing to Firestore', async () => {
+  const { context } = await launchExtension();
+
+  try {
+    const page = await context.newPage();
+    const firestoreRequests = trackFirestoreRequests(context);
+    await page.route('https://example.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: FIXTURE_HTML }),
+    );
+    await page.goto('https://example.com/sheet');
+
+    await page.getByRole('button', { name: 'Open Collab' }).click();
+    await page.getByRole('button', { name: 'Create session' }).click();
+
+    const sheet = page.getByRole('dialog', { name: 'Start a session' });
+    await expect(sheet).toBeVisible();
+    await expect(page.getByLabel('Your name')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(sheet).toBeHidden();
+    expect(firestoreRequests, 'Opening the sheet must not write to Firestore').toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 test('popup shows the settings controls', async () => {
   const { context, extensionId, popupPath } = await launchExtension();
 

@@ -7,7 +7,7 @@ import {
   type PixelPoint,
 } from "@/lib/coordinates";
 import { getRandId } from "@/lib/id";
-import { readableTextColor } from "@/lib/color";
+import { withAlpha } from "@/lib/color";
 import { isSameUrl } from "@/lib/url";
 import type { Shape } from "@/types";
 
@@ -137,8 +137,9 @@ export function shapeStyle(shape: Shape): CSSProperties {
     top: `${Math.round(point.y)}px`,
     width: `${Math.round(shape.width * window.innerWidth)}px`,
     height: `${Math.round(shape.height * getWindowTotalHeight())}px`,
-    backgroundColor: shape.color,
-    color: readableTextColor(shape.color),
+    backgroundColor: withAlpha(shape.color, 0.18),
+    borderColor: shape.color,
+    color: "var(--col-ex-text)",
   };
 }
 

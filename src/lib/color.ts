@@ -26,3 +26,14 @@ export function readableTextColor(background: string, dark = "#1e1e1e", light = 
 
   return luminance > 0.62 ? dark : light;
 }
+
+/** Author-color fill with transparency for page annotations. */
+export function withAlpha(color: string, alpha: number): string {
+  const hex = normalizeHexColor(color);
+  if (!hex) return `rgb(132 80 231 / ${alpha})`;
+
+  const red = Number.parseInt(hex.slice(1, 3), 16);
+  const green = Number.parseInt(hex.slice(3, 5), 16);
+  const blue = Number.parseInt(hex.slice(5, 7), 16);
+  return `rgb(${red} ${green} ${blue} / ${alpha})`;
+}

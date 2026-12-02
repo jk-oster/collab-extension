@@ -1,14 +1,42 @@
 <template>
-    <div class="col-ex-draw-container">
-        <button class="col-ex-btn" @click="toggleDrawing">
-            <icon name="pencil"></icon>
-            Draw Shape
-        </button>
-        <button id="showShapes" class="col-ex-btn" @click="toggleShapes">
-            <icon name="eye"></icon>
-            Toggle shapes {{ store.showShapes ? 'off' : 'on' }}
-        </button>
-    </div>
+    <teleport :to="overlayTarget">
+        <div class="col-ex-annotation-toolbar" role="toolbar" aria-label="Annotation tools">
+            <button
+                :class="['col-ex-tool', { 'is-active': activeTool === 'select' }]"
+                :aria-pressed="activeTool === 'select'"
+                aria-label="Select"
+                title="Select"
+                @click="setTool('select')"
+            >
+                <icon name="location"></icon>
+            </button>
+            <button
+                :class="['col-ex-tool', { 'is-active': activeTool === 'marker' }]"
+                :aria-pressed="activeTool === 'marker'"
+                aria-label="Draw a note area"
+                title="Draw a note area"
+                @click="setTool('marker')"
+            >
+                <icon name="pencil"></icon>
+            </button>
+            <button
+                :class="['col-ex-tool', { 'is-active': activeTool === 'note' }]"
+                :aria-pressed="activeTool === 'note'"
+                aria-label="Add a note"
+                title="Add a note"
+                @click="setTool('note')"
+            >
+                <icon name="bubble"></icon>
+            </button>
+            <button class="col-ex-tool" :disabled="!canUndo" aria-label="Undo last shape" @click="undoLastShape">
+                Undo
+            </button>
+            <button class="col-ex-tool" :aria-pressed="store.showShapes" @click="toggleShapes">
+                <icon :name="store.showShapes ? 'eye' : 'eye-blocked'"></icon>
+                {{ store.showShapes ? "Notes on" : "Notes off" }}
+            </button>
+        </div>
+    </teleport>
 
     <teleport v-for="shape in shapes" :key="shape.id" :to="overlayTarget">
         <div
@@ -92,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onUnmounted, ref } from "vue";
+import { computed, inject, nextTick, onUnmounted, ref } from "vue";
 import Editor from "@/components/Editor.vue";
 import Icon from "@/components/Icon.vue";
 import { OVERLAY_TARGET_KEY } from "@/content-scripts/overlay";
@@ -119,8 +147,11 @@ import type { Shape } from "@/types";
 /** Shadow-root container provided by the content script in main.ts. */
 const overlayTarget = inject<string | HTMLElement>(OVERLAY_TARGET_KEY, "body");
 
+type ShapeTool = "select" | "marker" | "note";
+
 interface DrawState {
     shapeId: string;
+    tool: ShapeTool;
     start: { x: number; y: number };
     pointerId: number;
 }
@@ -138,7 +169,13 @@ interface ResizeState extends DragState {
 }
 
 const shapes = computed<Shape[]>(() => (store.showShapes ? filterShapesForUrl(store.shapes) : []));
+const canUndo = computed(() =>
+    store.shapes.some(
+        (shape) => shape.user === store.name && shape.url === window.location.href,
+    ),
+);
 
+const activeTool = ref<ShapeTool>("select");
 const isDrawing = ref(false);
 const dragState = ref<DragState | null>(null);
 const resizeState = ref<ResizeState | null>(null);
@@ -151,11 +188,24 @@ const textAtFocus = new Map<string, string>();
 
 // Drawing
 
-function toggleDrawing(): void {
-    if (isDrawing.value) {
+function setTool(tool: ShapeTool): void {
+    if (tool === activeTool.value) {
         stopDrawing();
         return;
     }
+
+    activeTool.value = tool;
+
+    if (tool === "select") {
+        stopDrawing();
+        return;
+    }
+
+    startDrawing();
+}
+
+function startDrawing(): void {
+    if (isDrawing.value) return;
 
     isDrawing.value = true;
     document.addEventListener("pointerdown", handleDrawStart, true);
@@ -166,6 +216,7 @@ function toggleDrawing(): void {
 
 function stopDrawing(): void {
     isDrawing.value = false;
+    activeTool.value = "select";
     drawState = null;
 
     document.removeEventListener("pointerdown", handleDrawStart, true);
@@ -175,7 +226,7 @@ function stopDrawing(): void {
 }
 
 function handleDrawStart(event: PointerEvent): void {
-    if (!isDrawing.value || drawState || event.button !== 0) return;
+    if (!isDrawing.value || drawState || event.button !== 0 || activeTool.value === "select") return;
     if (isExtensionChrome(event)) return;
 
     event.preventDefault();
@@ -189,7 +240,7 @@ function handleDrawStart(event: PointerEvent): void {
     });
 
     store.shapes = [...store.shapes, shape];
-    drawState = { shapeId: shape.id, start, pointerId: event.pointerId };
+    drawState = { shapeId: shape.id, start, pointerId: event.pointerId, tool: activeTool.value };
 }
 
 function handleDrawMove(event: PointerEvent): void {
@@ -219,8 +270,14 @@ function handleDrawEnd(event: PointerEvent): void {
         updateShapeRect(state.shapeId, rectFromPagePoints(state.start, { x: event.pageX, y: event.pageY }));
     }
 
+    const drawnShapeId = state.shapeId;
+    const wasNote = state.tool === "note";
     stopDrawing();
-    persistShape(state.shapeId);
+    persistShape(drawnShapeId);
+
+    if (wasNote) {
+        void nextTick(() => focusShapeEditor(drawnShapeId));
+    }
 }
 
 /** Our own sidebar and floating menu stack above the shield, so they must never draw. */
@@ -230,7 +287,9 @@ function isExtensionChrome(event: PointerEvent): boolean {
         .some(
             (node) =>
                 node instanceof HTMLElement &&
-                (node.classList.contains("col-ex-sidebar") || node.classList.contains("col-ex-draggable")),
+                (node.classList.contains("col-ex-sidebar") ||
+                    node.classList.contains("col-ex-draggable") ||
+                    node.classList.contains("col-ex-annotation-toolbar")),
         );
 }
 
@@ -386,6 +445,13 @@ function focusShape(event: MouseEvent): void {
     (event.currentTarget as HTMLElement).focus();
 }
 
+function focusShapeEditor(shapeId: string): void {
+    const host = document.querySelector("collab-extension-ui");
+    const editor = host?.shadowRoot?.getElementById(`shape-editor-${shapeId}`);
+
+    editor?.focus();
+}
+
 function focusEditor(event: MouseEvent, editorId: string): void {
     event.stopPropagation();
 
@@ -395,6 +461,19 @@ function focusEditor(event: MouseEvent, editorId: string): void {
 
 function toggleShapes(): void {
     store.showShapes = !store.showShapes;
+}
+
+function undoLastShape(): void {
+    const shape = [...store.shapes]
+        .reverse()
+        .find((entry) => entry.user === store.name && entry.url === window.location.href);
+    if (!shape) return;
+
+    textAtFocus.delete(shape.id);
+    store.shapes = store.shapes.filter((entry) => entry.id !== shape.id);
+    void deleteShape(shape.id).catch((error: unknown) => {
+        console.error("[shapes] Failed to undo the shape", error);
+    });
 }
 
 function removeShape(shape: Shape): void {
