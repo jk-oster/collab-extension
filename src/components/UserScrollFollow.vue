@@ -12,7 +12,10 @@
                 <div>
                     <span
                         class="col-ex-avatar"
-                        :style="{ backgroundColor: user.color }"
+                        :style="{
+                            backgroundColor: user.color,
+                            color: readableTextColor(user.color),
+                        }"
                         :title="getDisplayName(user.name)"
                         @click="scrollToUser(user)"
                     >{{ getInitials(user.name) }}</span>
@@ -65,6 +68,7 @@
 
 <script setup lang="ts">
 import Icon from "@/components/Icon.vue";
+import { readableTextColor } from "@/lib/color";
 import { scrollToUser } from "@/lib/scroll";
 import { copySessionId } from "@/lib/session-actions";
 import { store } from "@/store";

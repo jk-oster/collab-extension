@@ -27,6 +27,18 @@ export function getCursorStyle(user: RemoteUser): CSSProperties {
   };
 }
 
+/** Flip the name badge left when the cursor is close to the right edge. */
+export function isCursorNearRight(user: RemoteUser, margin = 160): boolean {
+  const point = denormalizePoint({ x: user.mouseX, y: user.mouseY });
+  return point.x > window.innerWidth - margin;
+}
+
+/** Flip the name badge up when the cursor is close to the bottom edge. */
+export function isCursorNearBottom(user: RemoteUser, margin = 48): boolean {
+  const point = denormalizePoint({ x: user.mouseX, y: user.mouseY });
+  return point.y - window.scrollY > window.innerHeight - margin;
+}
+
 /** One or two uppercase letters for the avatar badge. */
 export function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);

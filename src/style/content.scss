@@ -670,6 +670,8 @@
 
   // Remote cursors stay click-through: the page underneath receives the click.
   &-movable-element {
+    --col-ex-badge-x: 0;
+    --col-ex-badge-y: 0;
     pointer-events: none;
     position: absolute;
     top: 0;
@@ -678,16 +680,30 @@
     height: 15px;
     z-index: 9999;
     transition: all 0.5s ease-in-out;
+
+    &.is-near-right {
+      --col-ex-badge-x: -100%;
+    }
+
+    &.is-near-bottom {
+      --col-ex-badge-y: -100%;
+    }
   }
 
   &-badge-element {
     display: inline-block;
+    max-width: 12em;
+    overflow: hidden;
+    padding: 0.25em 0.5em;
+    border-radius: 999px;
     background-color: #007bff;
     color: #fff;
-    padding: 3px 6px;
-    border-radius: 10px;
-    font-size: 8px;
-    font-weight: bold;
+    font-size: 0.75em;
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    transform: translate(var(--col-ex-badge-x), var(--col-ex-badge-y));
+    white-space: nowrap;
   }
 }
 
@@ -721,6 +737,16 @@
 
 .col-ex-avatar-container + .col-ex-avatar-container {
   margin-top: 5px;
+}
+
+.col-ex-avatar-name {
+  max-width: 12em;
+  overflow: hidden;
+  color: var(--col-ex-text);
+  font-size: 0.875em;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .col-ex-scroll-to-container {

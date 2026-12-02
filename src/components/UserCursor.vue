@@ -3,7 +3,13 @@
         v-for="user in visibleUsers"
         :key="user.id"
         :id="'cursor-' + user.id"
-        class="col-ex-movable-element"
+        :class="[
+            'col-ex-movable-element',
+            {
+                'is-near-right': isCursorNearRight(user),
+                'is-near-bottom': isCursorNearBottom(user),
+            },
+        ]"
         :style="getCursorStyle(user)"
     >
         <svg
@@ -21,8 +27,12 @@
                 stroke-linejoin="round"
             />
         </svg>
-        <div class="col-ex-badge-element" :style="{ backgroundColor: user.color }">
-            <span>{{ user.name }}</span>
+        <div
+            class="col-ex-badge-element"
+            :style="{ backgroundColor: user.color, color: readableTextColor(user.color) }"
+            :title="user.name || 'Anonymous'"
+        >
+            <span>{{ user.name || "Anonymous" }}</span>
         </div>
     </div>
 </template>
@@ -30,7 +40,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { store } from "@/store";
-import { getCursorStyle, isUserOnCurrentPage } from "@/lib/users";
+import { readableTextColor } from "@/lib/color";
+import {
+    getCursorStyle,
+    isCursorNearBottom,
+    isCursorNearRight,
+    isUserOnCurrentPage,
+} from "@/lib/users";
 import type { RemoteUser } from "@/types";
 
 const props = defineProps<{
