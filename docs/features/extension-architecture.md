@@ -77,6 +77,8 @@ The extension stores a display name, page URL, selected text, cursor position, s
 
 **Backend status:** the project rules must allow anonymous read/write for local sessions. The original time-boxed rule (`request.time < timestamp.date(2023, 10, 8)`) expired and produced `403 PERMISSION_DENIED`; the checked-in [firestore.rules](../../firestore.rules) is the prototype rule set used to verify the live flow. Create your own Firebase project with those rules (or use the backend adapter in [the PocketBase plan](/plans/02-backend-adapter.md)) before expecting live sessions. The extension alerts on create/join failures instead of failing silently.
 
+Firebase config is injected at build time from `VITE_FIREBASE_*` (`.env.local` locally, repository secrets in the release workflow). The values are public client identifiers but are not committed; rebuild after changing them.
+
 A two-profile live check against the updated rules passed on 2026-12-02: create, join, remote cursor, and user list; the test sessions were removed afterwards.
 
 ## Testing and verification
@@ -94,7 +96,7 @@ A two-profile live check against the updated rules passed on 2026-12-02: create,
 - **Inline shadow CSS (`?inline`)**: full isolation without `web_accessible_resources`; no host-page CSS leaks.
 - **Inline SVG icon renderer**: removes the unmaintained `vue-icomoon`; keeps the existing 31-icon set.
 - **TipTap 3 with StarterKit parity**: Link/Underline/TrailingNode/ListKeymap disabled to match the v2 schema.
-- **Firebase config split**: committed placeholders in `src/firebase-config.ts`; the real key stays local because commits redact it.
+- **Build-time Firebase config**: `VITE_FIREBASE_*` env vars from `.env.local` locally and GitHub Actions secrets for releases; `src/firebase-config.ts` only maps them.
 
 ## Known limitations
 

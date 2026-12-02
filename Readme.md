@@ -29,10 +29,15 @@ pnpm install
 
 ### Firebase
 
-The extension reads its config from `src/firebase-config.ts`. The committed file contains placeholders so the project builds out of the box:
+The extension reads its Firebase config from `VITE_FIREBASE_*` environment variables at build time. `src/firebase-config.ts` only maps those variables; no project values are committed.
 
 1. Create a Firebase project and a Firestore database.
-2. Add a web app and copy its config into `src/firebase-config.ts`.
+2. Copy `env.example` to `.env.local` and fill in the values from **Project settings → General → Your apps → Web app → SDK setup and configuration**:
+
+```bash
+cp env.example .env.local
+```
+
 3. Publish prototype Firestore rules. The checked-in [firestore.rules](firestore.rules) is the exact rule set used for local testing:
 
 ```js
@@ -51,7 +56,9 @@ service cloud.firestore {
 ```
 
 The original project used a time-boxed rule (`request.time < timestamp.date(2023, 10, 8)`) which expired and produced `PERMISSION_DENIED`; replace it with the rules above for a local test. They are unauthenticated and public — use them only while testing, never for a deployed app.
-4. Keep the real config local. Commits redact the API key; do not rely on a key being present in git.
+4. Keep `.env.local` out of git. For releases, add the same six names as repository secrets (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`); the release workflow injects them into `pnpm build`.
+
+The config is compiled into the background bundle, so rebuild and reload the extension after changing `.env.local`.
 
 ## Development and build
 
@@ -72,6 +79,20 @@ Load `dist/chrome` or `dist/firefox` as an unpacked/temporary extension. After a
 The Playwright suite validates both manifests and loads `dist/chrome` headlessly. It asserts the shadow-hosted sidebar, untouched page inputs, and the popup, and fails if the suite touches Firestore. The default suite does not create a session.
 
 A live two-profile session check needs a Firebase project that accepts anonymous writes; see the backend note above.
+
+## Release
+
+CI (`.github/workflows/ci.yaml`) runs on every push and pull request: install, typecheck, build both targets, then the Playwright suite.
+
+A tag matching `v*.*.*` triggers `.github/workflows/release.yaml`. It repeats the checks, packages the extension, and creates a GitHub release with `dist-chrome.zip`, `dist-firefox.zip`, and `dist.zip`. Tags containing `-alpha`, `-beta`, or `-rc` are published as pre-releases.
+
+```bash
+pnpm release:artifacts      # local build + all three zips
+pnpm version:patch          # bump + commit + tag (also minor/major)
+git push --follow-tags      # push the commit and tag
+```
+
+See [docs/runbooks/release.md](docs/runbooks/release.md) for the full process and failure checklist.
 
 ## Architecture
 

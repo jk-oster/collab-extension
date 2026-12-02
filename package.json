@@ -14,7 +14,14 @@
     "build:chrome": "vite build",
     "build:firefox": "cross-env TARGET=firefox vite build",
     "check-types": "vue-tsc --noEmit -p tsconfig.json",
-    "test:e2e": "pnpm build && playwright test"
+    "test:e2e": "pnpm build && playwright test",
+    "zip:chrome": "rm -f dist-chrome.zip && cd dist/chrome && zip -r ../../dist-chrome.zip .",
+    "zip:firefox": "rm -f dist-firefox.zip && cd dist/firefox && zip -r ../../dist-firefox.zip .",
+    "zip": "pnpm zip:chrome && pnpm zip:firefox && rm -f dist.zip && zip -r dist.zip dist",
+    "release:artifacts": "pnpm build && pnpm zip",
+    "version:patch": "pnpm version patch -m \"[RELEASE] patch version %s\"",
+    "version:minor": "pnpm version minor -m \"[RELEASE] minor version %s\"",
+    "version:major": "pnpm version major -m \"[RELEASE] major version %s\""
   },
   "dependencies": {
     "@tiptap/pm": "^3.35.1",

@@ -10,6 +10,7 @@ pnpm check-types             # vue-tsc --noEmit
 pnpm build                   # dist/chrome (MV3) + dist/firefox (MV2)
 pnpm build:chrome            # one target
 pnpm test:e2e                # builds both, runs Playwright
+pnpm release:artifacts       # build both + all three zips
 pnpm dev / pnpm dev:firefox  # watch build (no HMR; reload extension + page)
 ```
 
@@ -44,6 +45,6 @@ Toolchain constraints:
 
 ## Backend and config
 
-`src/firebase-config.ts` is committed with placeholders; replace it locally with your Firebase project (keep the real key out of commits). Firestore layout: `sessions/{id}/{users|shapes|messages}`. The checked-in [firestore.rules](firestore.rules) is the anonymous prototype rule set; the original time-boxed rule expired in 2023 and caused `403 PERMISSION_DENIED`. Live sessions require your own project/rules or the PocketBase adapter in [docs/plans/02-backend-adapter.md](docs/plans/02-backend-adapter.md).
+`src/firebase-config.ts` maps `VITE_FIREBASE_*` env vars at build time. For local builds copy `env.example` to `.env.local` and fill it; release builds read the same names from GitHub Actions secrets. Never commit `.env.local`. Firestore layout: `sessions/{id}/{users|shapes|messages}`. The checked-in [firestore.rules](firestore.rules) is the anonymous prototype rule set; the original time-boxed rule expired in 2023 and caused `403 PERMISSION_DENIED`. Live sessions require your own project/rules or the PocketBase adapter in [docs/plans/02-backend-adapter.md](docs/plans/02-backend-adapter.md).
 
 Architecture and decisions: [docs/features/extension-architecture.md](docs/features/extension-architecture.md).

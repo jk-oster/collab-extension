@@ -10,7 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist.zip
+dist-chrome.zip
+dist-firefox.zip
 *.local
+
+# Local environment (never commit Firebase values)
+.env
+.env.*
+!.env.example
 
 # Playwright
 test-results/
