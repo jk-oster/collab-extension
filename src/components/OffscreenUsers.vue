@@ -39,7 +39,7 @@ const offscreen = computed<OffscreenItem[]>(() => {
     const documentHeight = getWindowTotalHeight();
 
     return store.users
-        .filter((user) => isUserOnCurrentPage(user))
+        .filter((user) => user.id !== store.userId && isUserOnCurrentPage(user))
         .flatMap((user) => {
             const x = user.mouseX * viewportWidth;
             const y = user.mouseY * documentHeight - scrollPosition.value;
