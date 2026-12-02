@@ -85,12 +85,15 @@ test('popup shows the settings controls', async () => {
 
     await expect(page.locator('.col-ex-container')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Cursor-Collaboration-Extension Options' }),
+      page.getByRole('heading', { name: 'Collab' }),
     ).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: 'Sync on' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Session' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cursor' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Sync cursor position' })).toBeVisible();
     await expect(page.getByLabel('Update interval')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create New Session' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Join Session' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Join' })).toBeVisible();
 
     expect(errors, 'The popup must not raise uncaught errors').toEqual([]);
     expect(firestoreRequests, 'The smoke suite must not create or join a session').toEqual([]);

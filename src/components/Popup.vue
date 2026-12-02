@@ -1,111 +1,121 @@
 <template>
     <div class="col-ex-container">
-        <div>
-            <h3>
-                <strong>Cursor-Collaboration-Extension Options</strong>
-            </h3>
-            <div>by Jakob Osterberger</div>
-        </div>
+        <header class="col-ex-header">
+            <div>
+                <h1 class="col-ex-popup-title">Collab</h1>
+                <p class="col-ex-muted">Collaborative browsing</p>
+            </div>
+            <span class="col-ex-status" :class="{ 'is-online': !!store.sessionId }">
+                {{ store.sessionId ? "In session" : "Idle" }}
+            </span>
+        </header>
 
-        <div>
-            <div>
-                <label for="syncOn">
-                    Sync on
-                    <input id="syncOn" name="syncOn" v-model="store.syncOn" type="checkbox" />
-                </label>
-            </div>
-            <div>
-                <button class="col-ex-btn" @click="toggleSidebar()">
-                    <icon name="eye"></icon>
-                    Toggle sidebar
-                </button>
-            </div>
+        <section class="col-ex-section">
+            <h2 class="col-ex-section-title">Session</h2>
 
-            <div>
-                <button class="col-ex-btn" @click="createSession()">
-                    <icon name="users"></icon>
-                    Create New Session
-                </button>
-            </div>
-
-            <div>
-                <button class="col-ex-btn" @click="deleteCurrentSession()">
-                    <icon name="bin"></icon>
-                    Leave Session
-                </button>
-            </div>
-            <div>
-                <button class="col-ex-btn" @click="joinSession()">
-                    <icon name="user-plus"></icon>
-                    Join Session
-                </button>
-            </div>
-            <div>
-                <button class="col-ex-btn" @click="copySessionId()">
+            <div v-if="store.sessionId" class="col-ex-session-card">
+                <code class="col-ex-session-id" :title="store.sessionId">{{ store.sessionId }}</code>
+                <button class="col-ex-btn" @click="copySessionId">
                     <icon name="paste"></icon>
-                    Copy session ID
-                </button>
-            </div>
-            <div>
-                <button class="col-ex-btn" @click="setName()">
-                    <icon name="pencil"></icon>
-                    Set Name
+                    Copy
                 </button>
             </div>
 
-            <div>
-                <label for="color">
-                    User color
-                    <input id="color" name="color" v-model="store.color" type="color" />
-                </label>
+            <div class="col-ex-row">
+                <button class="col-ex-btn col-ex-btn-primary" @click="createSession">
+                    <icon name="users"></icon>
+                    Create
+                </button>
+                <button class="col-ex-btn" @click="joinSession">
+                    <icon name="user-plus"></icon>
+                    Join
+                </button>
             </div>
-            <div>
-                <label for="updateInterval">
-                    Update interval
-                    <select
-                        id="updateInterval"
-                        name="updateInterval"
-                        v-model.number="store.updateInterval"
-                        @change="restartInterval()"
-                    >
-                        <option :value="50">50ms</option>
-                        <option :value="100">100ms</option>
-                        <option :value="300">300ms</option>
-                        <option :value="500">500ms</option>
-                        <option :value="1000">1s</option>
-                        <option :value="2000">2s</option>
-                    </select>
-                </label>
+
+            <div v-if="store.sessionId" class="col-ex-row" style="margin-top: 0.5em">
+                <button class="col-ex-btn" @click="setName">
+                    <icon name="pencil"></icon>
+                    Set name
+                </button>
+                <button class="col-ex-btn col-ex-btn-danger" @click="deleteCurrentSession">
+                    <icon name="bin"></icon>
+                    Leave
+                </button>
             </div>
-            <div>
-                <label for="positionType">
-                    Position detection type
-                    <select id="positionType" name="positionType" v-model="store.positionType">
-                        <option value="client">client</option>
-                        <option value="screen">screen</option>
-                        <option value="page">page</option>
-                    </select>
-                </label>
+
+            <button class="col-ex-btn" style="width: 100%; margin-top: 0.5em" @click="toggleSidebar">
+                <icon name="eye"></icon>
+                Toggle sidebar
+            </button>
+        </section>
+
+        <section class="col-ex-section">
+            <h2 class="col-ex-section-title">Cursor</h2>
+
+            <label class="col-ex-check">
+                <input id="syncOn" v-model="store.syncOn" type="checkbox" />
+                Sync cursor position
+            </label>
+
+            <div class="col-ex-field">
+                <label class="col-ex-field-label" for="updateInterval">Update interval</label>
+                <select
+                    id="updateInterval"
+                    v-model.number="store.updateInterval"
+                    @change="restartInterval"
+                >
+                    <option :value="50">50 ms</option>
+                    <option :value="100">100 ms</option>
+                    <option :value="300">300 ms</option>
+                    <option :value="500">500 ms</option>
+                    <option :value="1000">1 s</option>
+                    <option :value="2000">2 s</option>
+                </select>
             </div>
-            <div>
-                <label for="showSelf">
-                    Show own cursor
-                    <input id="showSelf" name="showSelf" v-model="store.showSelf" type="checkbox" />
-                </label>
+
+            <div class="col-ex-field">
+                <label class="col-ex-field-label" for="positionType">Position detection</label>
+                <select id="positionType" v-model="store.positionType">
+                    <option value="client">Viewport (client)</option>
+                    <option value="page">Page</option>
+                    <option value="screen">Screen</option>
+                </select>
             </div>
-            <div>
-                <label for="cursorSize">
-                    Cursor size
-                    <input
-                        id="cursorSize"
-                        name="cursorSize"
-                        v-model.number="store.cursorSize"
-                        max="150"
-                        type="number"
-                    />
-                </label>
+
+            <label class="col-ex-check" style="margin-bottom: 0.75em">
+                <input id="showSelf" v-model="store.showSelf" type="checkbox" />
+                Show my cursor
+            </label>
+
+            <div class="col-ex-field">
+                <label class="col-ex-field-label" for="cursorSize">Cursor size</label>
+                <input
+                    id="cursorSize"
+                    v-model.number="store.cursorSize"
+                    max="150"
+                    min="8"
+                    type="number"
+                />
             </div>
-        </div>
+
+            <div class="col-ex-field">
+                <label class="col-ex-field-label" for="color">Cursor color</label>
+                <input id="color" v-model="store.color" type="color" />
+            </div>
+        </section>
+
+        <section class="col-ex-section">
+            <h2 class="col-ex-section-title">Profile</h2>
+            <p class="col-ex-muted" style="margin: 0 0 0.6em">
+                {{ store.name || "Anonymous" }}
+            </p>
+            <button class="col-ex-btn" style="width: 100%" @click="setName">
+                <icon name="pencil"></icon>
+                Set display name
+            </button>
+        </section>
+
+        <p class="col-ex-muted" style="margin-top: 0.9em">by Jakob Osterberger</p>
     </div>
 </template>
 
