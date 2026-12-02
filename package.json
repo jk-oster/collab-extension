@@ -1,6 +1,6 @@
 {
   "name": "collab-extension",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "description": "Collaborative browsing prototype: shared cursors, shapes and chat on any web page.",
   "type": "module",
   "packageManager": "pnpm@10.11.1",

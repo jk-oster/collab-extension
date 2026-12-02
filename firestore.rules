@@ -1,0 +1,13 @@
+// Prototype only: public anonymous access. Do not deploy for a public app. See Readme.md > Firebase.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sessions/{sessionId} {
+      allow read, write: if true;
+
+      match /{document=**} {
+        allow read, write: if true;
+      }
+    }
+  }
+}

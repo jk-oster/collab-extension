@@ -1,49 +1,49 @@
 # AGENTS.md
 
-Chrome MV3 extension prototype from a bachelor thesis: Vue 3 content-script UI, Firebase Firestore sync, Vite build. Not production-ready. There are **no tests, lint, typecheck, or CI** — `vite build` is the only automated check.
+Chrome MV3 + Firefox MV2 collaborative browsing extension. Vue 3 Composition API + strict TypeScript, Vite 8, `vite-plugin-web-extension`, Firebase in the background, shadow-DOM content UI. Prototype, not production.
 
-## Setup and build (verified)
-
-Use the pnpm version the lockfile was written with:
+## Commands
 
 ```bash
-npx -y pnpm@8 install --frozen-lockfile
-npx -y pnpm@8 build        # or: npx -y pnpm@8 dev  (watch build)
+pnpm install                 # pnpm 10; Node >= 22.12
+pnpm check-types             # vue-tsc --noEmit
+pnpm build                   # dist/chrome (MV3) + dist/firefox (MV2)
+pnpm build:chrome            # one target
+pnpm test:e2e                # builds both, runs Playwright
+pnpm dev / pnpm dev:firefox  # watch build (no HMR; reload extension + page)
 ```
 
-- Current pnpm 10 fails with `ERR_PNPM_LOCKFILE_BREAKING_CHANGE` (lockfile is v6). `--no-frozen-lockfile` (and `npm install`) currently fail because `@vue/compiler-sfc@^3.3.4` resolves to a release whose `@babel/helper-string-parser@^7.29.17` does not exist on npm. Last resort only: temporarily add an override `"@babel/types": "7.29.15"`.
-- `package-lock.json` is stale (still version `0.1.0`, missing `sass`) and `npm ci` rejects it. Use `pnpm-lock.yaml`.
-- The toolchain is pinned to Vite 2.9, `@vitejs/plugin-vue` 1.x, and `vite-plugin-chrome-extension` 0.0.7. Do not add Vite 4/5-only APIs or plugins.
-- `dev` is only `vite build --watch`; there is no dev server or HMR. After a build, reload the extension at `chrome://extensions` and refresh the page (content scripts are not re-injected).
-- `start:firefox` is aspirational: `web-ext` is not a dependency and `src/manifest.json` uses the Chrome-only `background.service_worker`.
+Toolchain constraints:
 
-## Layout and execution flow
+- TypeScript is pinned to `~5.9.3`; TypeScript 7 breaks `vue-tsc` 3.x.
+- Vite 8 is Rolldown-based. Leave `build.rollupOptions` and `build.rolldownOptions` unset; the plugin owns entry configuration and a sibling `rolldownOptions` silently breaks it.
+- `src/manifest.json` is the entrypoint. `{{chrome}}`/`{{firefox}}` keys are resolved by the plugin; the version comes from `package.json`. Output keeps the `src/` prefix (`dist/chrome/src/content-scripts/main.js`).
 
-- `src/manifest.json` is the rollup input and the source of truth for entrypoints. Its paths must match generated files: `background.js`, `content-scripts/main.js`, `popup/popup.html`, `options/options.html`.
-- `src/background.js` is the MV3 service worker: registers `action` handlers that call Firestore helpers in `src/firebase.js`.
-- `src/content-scripts/main.js` mounts `App.vue` into a `#collab-extension` div appended to `document.body` and exposes `window.collabExtension` for debugging in the page console.
-- `src/popup/popup.js` → `Popup.vue` is the real settings UI. `src/options/options.js` → `Options.vue` is a stub ("Hallo Options"); don't put settings there.
-- `src/store.js` is one Vue `reactive` store; `src/service.js` holds messaging, cursor, selection, and scroll-follow logic.
-- Background, content script, popup, and options are separate JS contexts with separate `store` instances. State only crosses via runtime messages, `browser.storage.sync`, or Firestore.
-- `src/browser-polyfill.js` is an unused vendored copy; import the npm `webextension-polyfill` package like the rest of the code.
+## Layout
+
+- `src/background.ts` + `src/background-services/` — one Firebase app, `SessionService`, `onSnapshot` watchers, tab subscriptions, MV3 rehydration from `storage.local`.
+- `src/session.ts` — content-side proxy facade and `session:*` push listeners.
+- `src/session-contract.ts` / `src/messaging.ts` — types-only service contract and the typed messaging protocol.
+- `src/config.ts`, `src/storage.ts`, `src/store.ts` — persisted defaults/migration, `storage.sync` access, reactive singleton.
+- `src/content-scripts/main.ts` — open shadow host + overlay, mounts `App`.
+- `src/style/content.scss` — every in-page style; imported with `?inline`, inlined into the shadow root. No `content_scripts[].css`, no host-page leakage.
+- `src/components/` — `<script setup lang="ts">` only; icons come from `selection.json` via `Icon.vue`.
+- `src/lib/` + `src/composables/` — pure helpers and lifecycle (selection ranges, coordinates, shapes, messages, follow, session).
+- `scraper/` — standalone Selenium research package; never merge its deps into the root.
 
 ## Conventions that matter
 
-- Keep the Vue **Options API** with explicit imports and `components: {}` registration. Don't introduce `<script setup>` or Pinia unless asked.
-- Messages are `{ action, data }` over `browser.runtime.sendMessage`; the content script also re-dispatches them as window `CustomEvent`s. A new synced feature needs: (1) a Firestore helper in `firebase.js`, (2) `addExtensionMessageListener('<action>', handler)` plus the Firebase call in `background.js`, (3) a sender (`sendToRuntime`/`sendToCurrentContentScript`) and a listener that updates the store.
-- Persisted settings must be added in **all three** places in `store.js`: the defaults, `loadAllFromExtStorageTo`, and `saveToExtStorageFrom`. Persist writes with `saveToExtStorageAnd(store, key, value)`, otherwise store and storage drift apart.
-- Cursor/shape coordinates are normalized `0..1`: `x / window.innerWidth`, `y / getWindowTotalHeight()` (full scroll height, not viewport). Shapes and messages are filtered by exact `window.location.href`. Never store pixels.
-- The version is duplicated in `package.json` and `src/manifest.json`; bump both.
-- Firestore layout is `sessions/{sessionId}/{users|messages|shapes}`. There is no emulator or auth, so local testing writes to the shared remote Firebase project configured in `firebase.js`.
-- `src/style/main.css` is empty; styles live in component style blocks. The ones in `App.vue`, `Messages.vue`, and `Shapes.vue` are unscoped and get injected into every host page, so keep the `.col-ex-` prefix. Utility-looking classes (`.translate-x-0`) are hand-written, not Tailwind.
-- `src/assets/selection.json` is the Icomoon icon set used by `Icon.vue` (`<icon name="...">`). Add icons by replacing that export, not by editing `Icon.vue`.
-- `deleteSession()` in `firebase.js` targets `session/<id>` (singular) while everything else uses `sessions/...`; that looks like a bug — don't copy the pattern.
-- Commit subjects use `[TASK]`, `[BUGFIX]`, and `[RELEASE]` prefixes (see `git log`), not Conventional Commits.
+- Add a persisted setting in `PersistedSettings` (`src/types.ts`), the defaults + coercion/pick helpers (`src/config.ts`), and consume it from `src/store.ts`. Runtime-only state is not persisted.
+- Commands go through `createProxyService`/`registerService` (`@webext-core/proxy-service` 3.x); background snapshots are pushed with `sendMessage('session:*', data, tabId)`. Popup page actions are `ui:*` messages to the active tab.
+- Coordinates are normalized `0..1`: x / `innerWidth`, y / `getWindowTotalHeight()`. Never store pixels. Shapes/cursors filter by exact `window.location.href`.
+- Keep all in-page selectors in `content.scss` under `.col-ex-`; the overlay host is `position:absolute` at the document origin and shapes teleport inside the shadow root.
+- Do not reintroduce `service.js`, `sendToRuntime`, `addExtensionMessageListener`, Options API components, `vue-icomoon`, or `console.log`.
+- Chat HTML is sanitized with DOMPurify and linkified by DOM construction; never pass remote HTML to `v-html` directly.
+- Tests use Playwright's bundled Chromium (`channel: "chromium"`), headless, with the extension path under `/home`. Snap Chromium cannot read `/tmp`.
+- Commit subjects use `[TASK]`, `[BUGFIX]`, `[RELEASE]` prefixes (see `git log`), not Conventional Commits.
 
-## Scraper (separate package)
+## Backend and config
 
-`scraper/` is a standalone ESM package (Selenium, needs a local Chrome) used for thesis research. Run it from that directory with `node .`; it has its own lockfile and is not part of the extension build. Don't merge its dependencies into the root package.
+`src/firebase-config.ts` is committed with placeholders; replace it locally with your Firebase project (keep the real key out of commits). Firestore layout: `sessions/{id}/{users|shapes|messages}`. The checked-in [firestore.rules](firestore.rules) is the anonymous prototype rule set; the original time-boxed rule expired in 2023 and caused `403 PERMISSION_DENIED`. Live sessions require your own project/rules or the PocketBase adapter in [docs/plans/02-backend-adapter.md](docs/plans/02-backend-adapter.md).
 
-## Modernization reference
-
-The author's newer extension, <https://github.com/jk-oster/obsidian-search-for-web>, shows the current pattern: Vite 5 + `vite-plugin-web-extension`, TypeScript, per-target builds via `TARGET=chrome|firefox` with manifest templating, shadow-DOM isolation for content-script CSS (`@webext-core/isolated-element`), and `@webext-core/proxy-service` instead of hand-rolled message actions. It is a reference, not a drop-in: a migration means replacing `vite-plugin-chrome-extension`, adding per-browser manifests, and introducing TypeScript. Don't mix its APIs into this repo piecemeal.
+Architecture and decisions: [docs/features/extension-architecture.md](docs/features/extension-architecture.md).
